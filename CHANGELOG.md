@@ -5,6 +5,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased] - 2026-12-21
 
 ### 更新内容
+- **记录测试与 CI 错题本条目 `L-009`（Loop 3 每日巡检复盘）**：沉淀单测入口显式锁定确定性基线语言（不依赖宿主机 `Locale.preferredLanguages`）及 GitHub Actions Runner 须匹配 macOS 26 Liquid Glass SDK 的防线。
 - **补齐 iCloud+ 私密代理（Private Relay）分流规则与诊断校验（Refs #29）**：
   - 在 `rules.json` 的 `apple_geo`（`DOMAIN-SUFFIX,ls.apple.com`）补入 `private_relay` 场景，解决只勾选「iCloud+ 私密代理」导出规则时缺失 `ls.apple.com` 的问题；
   - `ScenarioEvaluator.evaluatePrivateRelay` 新增代理 **TUN / 增强模式**（`isDaemonTrafficRouted`）与 **Apple 出口非 `CN`**（`pep/gcc`）校验，避免仅开 HTTP 系统代理或 `ls.apple.com` 走国内直连时误判为绿灯。
@@ -17,14 +18,15 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 将 `build_live_snapshot` 改为安全合并刷新：严禁将 `check` 与 `ack` 窗口期新创建的外部 Issue/PR 或新增外部评论/编辑写入 `github-cursor.json`，仅在标题正文未变且纯内部维护者自回复时刷新既有 Issue 计数器。
 
 ### 修改内容
+- `.agent/LESSONS.md`：新增 `L-009`（`ci-and-tests`，`["2026-12-21"]`，1/3）。
 - `rules.json`、`Sources/GeneratedRules.swift`、`docs/rules.generated.js`：补入 `private_relay` 对 `ls.apple.com` 的覆盖及 `chatgpt_extension` 的 `oaistatic.com` 并运行 `Tools/sync-rules.py` 同步 SSOT。
 - `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`：强化 `evaluatePrivateRelay` 与 `evaluateChatGPTExtension` 网络体检判定、`gpt.step1` MITM 提示，以及三语 AI 提示词 Shadowrocket 沙盒护栏。
 - `Tools/loop/fetch_github_delta.py`（`HIGH-RISK`）：重构 `build_live_snapshot` / `run_ack` 为安全 merge-refresh 防并发吞单。
 - `Tests/main.swift`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：补齐第 27 组 CompanionCore/Swift↔JS 回归单测与 Launchpad 三语 Shadowrocket/MITM/pendingProxyScenarios 回归断言。
-- `CHANGELOG.md`：记录本轮社区问题修复与验证方式。
+- `CHANGELOG.md`：记录本轮社区问题修复、错题本条目与验证方式。
 
 ### 原因与踩坑
-- 复盘近期 Open Issues（#22、#25、#27、#29）定位出 4 处真实根因：① `rules.json` 单选 Private Relay 漏带 `ls.apple.com` 且 `evaluatePrivateRelay` 未校验 TUN 与出口国；② `evaluateChatGPTExtension` 未校验匿名/中继 ChatGPT 依赖的 `apple-relay` 与 MITM 且规则漏了 `oaistatic.com`；③ AI 自动配代理提示词直接点名让 AI 查改 Shadowrocket 配置文件导致在 Mac iOS 沙盒里原地空转烧额度；④ `fetch_github_delta.py ack --refresh` 全量拉取实时 Open Issues 覆写 cursor 导致并发窗口新开的 #27 被直接吞掉。
+- 复盘近期 Open Issues（#22、#25、#27、#29）定位出 4 处真实根因：① `rules.json` 单选 Private Relay 漏带 `ls.apple.com` 且 `evaluatePrivateRelay` 未校验 TUN 与出口国；② `evaluateChatGPTExtension` 未校验匿名/中继 ChatGPT 依赖的 `apple-relay` 与 MITM 且规则漏了 `oaistatic.com`；③ AI 自动配代理提示词直接点名让 AI 查改 Shadowrocket 配置文件导致在 Mac iOS 沙盒里原地空转烧额度；④ `fetch_github_delta.py ack --refresh` 全量拉取实时 Open Issues 覆写 cursor 导致并发窗口新开的 #27 被直接吞掉；同时沉淀昨日 CI 两次失败教训为 `L-009`。
 
 ### 验证方式
 - 运行 `python3 Tools/sync-rules.py`、`python3 -m py_compile Tools/sync-rules.py Tools/loop/*.py`、`node --check docs/rules.generated.js docs/engine.js docs/app.js`、隔离沙盒 7/7 `fetch_github_delta.py` 并发吞单回归测试、`bash build.sh /tmp/MacOverseas-verify.app`（27/27 CompanionCore & Swift↔JS + 10/10 QwenBridge + 全量 Launchpad 三语 UI 单测 + Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci` 全量绿灯。

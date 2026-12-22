@@ -212,6 +212,31 @@ shasum -a 256 MacOverseas-1.3.4-macOS-Universal.dmg
 
 </details>
 
+<details>
+<summary>ユースケース早見表と関連ツールとの比較（llms.txt あり）</summary>
+
+### 解決できる主な課題
+
+- **中国本土版 Mac（`CH/A`・Apple シリコン）で Apple Intelligence と ChatGPT 拡張を有効化**：SIP 全無効化ではなく `csrutil enable --without kext` のみで動作する SHA-256 検証済み `RegionSpoof` 解除、海外位置ロック、TUN/PCC 診断を一括案内（日本版等の海外 Mac は SIP も kext も一切変更しません）。
+- **macOS 27.3+ の Siri・作文ツールを SIP 無効化なしで任意の大規模言語モデル（LLM）へ接続**：`Claude / DeepSeek / GPT / Gemini / Grok / カスタム OpenAI・Anthropic API` へリアルタイム SSE 接続。中国の `+86` 電話番号不要のワンクリックローカル認証とドメイン限定ローカル CA（`nameConstraints`）を内蔵。
+- **日本版・海外版 Mac を含む全地域で Apple News、海外版 3D マップ（Look Around）、Spotlight・海外天気、iCloud+ プライベートリレー、TV+ を SIP 不要で有効化**：日本語 UI を維持したまま利用でき、`Feed Unavailable` や中国本土版マップ固定（高徳）の対策も内蔵。
+- **Apple Intelligence モデルの 13% 停止対策とプロキシ振り分け診断**：6 軸清浄度スコア（`⌘K`）で `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` をワンクリックコピー、`⇧⌘P` で匿名化診断を各種 AI へ安全に共有（自動送信なし）。
+- **OS アップデート前の安全な復元**：`⌘0` で位置・`countryd`・マップキャッシュ・ブリッジ・拡張をワンクリック復元（[MacGPS](https://github.com/chuupiAye/macgps) と同一バックアップを共有）。
+
+### 関連オープンソースツールとの比較
+
+| ツール | 対象範囲 | UI・操作性 | SIP 要件 | 診断・復元機能 |
+|---|---|---|---|---|
+| **MacOverseas（Mac解锁助手）** | 8 シナリオ統合（Apple Intelligence、Siri 任意 LLM、Apple News、海外マップ、Spotlight、プライベートリレー、TV+） | ネイティブ Swift/AppKit（Liquid Glass・日/中/英） | **7/8 機能は SIP 不要**（`CH/A` の Apple Intelligence のみ `--without kext`） | 起動時 0 `sudo` 診断、6 軸清浄度、13% 停止対策、ワンクリック復元（`⌘0`）、AI 連携（`⇧⌘P`） |
+| `SkyBlue997/enableMacosAI` | 中国本土 `CH/A` 地域コード偽装（`RegionSpoof.kext`） | CLI スクリプト | `--without kext` 必要 | 単機能ツール（本アプリに SHA-256 検証付きで内蔵） |
+| `SirilLM/siri-llm` | macOS 27.3 Qwen Siri → カスタム LLM プロキシ | スクリプト・手動設定 | SIP 不要 | SSE プロトコル参考の上、ネイティブ UI・ドメイン限定 CA・`+86` 不要認証を提供 |
+| `chuupiAye/macgps` | 地図上での自由な座標指定・GCJ-02 補正・マップ URL 解析 | ネイティブ macOS GUI | SIP 不要 | 相互補完アプリ（`⌘L` 連携・`/var/db/mac-location-preferences-probe/` 共有） |
+| 従来の `wloc` HTTPS MITM | 旧式のプロキシ書き換えによる地域解除 | プロキシスクリプト | SIP 不要 | 証明書ピン留めで Siri / PCC を壊しやすく、本アプリが自動検知して警告 |
+
+> AI 検索・レビュー向け構造化ドキュメント：[llms.txt](https://yushu-ing.github.io/MacOverseas/llms.txt) · Web ガイド：[yushu-ing.github.io/MacOverseas](https://yushu-ing.github.io/MacOverseas/)
+
+</details>
+
 ---
 
 ## フィードバック・お問い合わせ

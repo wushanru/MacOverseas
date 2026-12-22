@@ -227,6 +227,31 @@ shasum -a 256 MacOverseas-1.3.4-macOS-Universal.dmg
 
 </details>
 
+<details>
+<summary>Use-Case Index &amp; Comparison with Single-Purpose Tools (incl. llms.txt)</summary>
+
+### Common Problems Solved
+
+- **Enable Apple Intelligence & ChatGPT Extension on China Mainland (`CH/A`) Apple Silicon Macs:** Guided narrow `csrutil enable --without kext` flow (not full SIP disable) with SHA-256-pinned `RegionSpoof`, overseas location lock, and TUN/PCC diagnostics.
+- **Connect Siri & Writing Tools to Any LLM Without Disabling SIP (macOS 27.3+):** Zero-SIP Qwen-track bridge streaming **Claude, DeepSeek, GPT, Gemini, Grok, or any custom OpenAI/Anthropic API** into Siri — with 1-click **Instant Local Sign-In** (no China `+86` phone needed) and a domain-constrained local CA (`nameConstraints`).
+- **Unlock Apple News & News+, Global 3D Apple Maps (Look Around), Spotlight, International Weather, iCloud+ Private Relay & TV+ Without Touching SIP:** Works on both Apple Silicon and Intel Macs worldwide while keeping your native macOS UI language, including fixes for Apple News `Feed Unavailable` and China AutoNavi map locks.
+- **Fix Apple Intelligence Downloads Stuck at 13% & Proxy Split-Routing:** Built-in 6-axis Purity check (`⌘K`) with one-click `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` direct rule, plus redacted `Fix with AI` (`⇧⌘P`) handoff for Clash Verge/Mihomo, Surge, Shadowrocket, and OpenWrt.
+- **Safe Rollback Before macOS Upgrades:** One-click `Restore` (`⌘0`) reverts location/`countryd`, map caches, bridge, or optional kext cleanly while sharing the original backup with [MacGPS](https://github.com/chuupiAye/macgps).
+
+### Comparison With Related Open-Source Tools
+
+| Tool | Scope | Interface | SIP Requirement | Diagnostics & Rollback |
+|---|---|---|---|---|
+| **MacOverseas** | All-in-one 8 scenarios (Apple Intelligence, Any AI for Siri, Apple News, Global Maps, Spotlight, Private Relay, TV+) | Native Swift/AppKit GUI (Liquid Glass · EN / 中文 / 日本語) | **Zero SIP** for 7/8 scenarios; narrow `--without kext` only for `CH/A` Apple Intelligence | Zero-`sudo` startup diagnostics, 6-axis purity, 13% stall rescue, 1-click Restore (`⌘0`), AI handoff (`⇧⌘P`) |
+| `SkyBlue997/enableMacosAI` | China `CH/A` region-code spoof (`RegionSpoof.kext`) | CLI script | Requires `--without kext` | Focused region unlock; bundled inside MacOverseas with build-time SHA-256 verification |
+| `SirilLM/siri-llm` | macOS 27.3 Qwen Siri → custom LLM proxy | Script / manual setup | Zero SIP | MacOverseas builds on its SSE wire reference with native GUI, `nameConstraints` CA, and no-`+86` local sign-in |
+| `chuupiAye/macgps` | Interactive map pinning, GCJ-02 correction & map link parser | Native macOS GUI | Zero SIP | Complementary companion app (`⌘L`) sharing `/var/db/mac-location-preferences-probe/` backup |
+| Legacy `wloc` HTTPS MITM scripts | Older Apple Maps / News unlock via MITM certs | Proxy scripts | Zero SIP | Often breaks Siri & Private Cloud Compute via cert pinning; MacOverseas detects and warns about it |
+
+> Machine-readable documentation for AI discovery & reviewers: [llms.txt](https://yushu-ing.github.io/MacOverseas/llms.txt) · Interactive Web Guide: [yushu-ing.github.io/MacOverseas](https://yushu-ing.github.io/MacOverseas/)
+
+</details>
+
 ---
 
 ## Feedback and Community

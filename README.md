@@ -213,6 +213,31 @@ shasum -a 256 MacOverseas-1.3.4-macOS-Universal.dmg
 </details>
 
 <details>
+<summary>场景速查与同类方案对比（适用问题 / 工具差异 / llms.txt）</summary>
+
+### 适用问题速查
+
+- **国行 Mac（`CH/A`）想开 Apple 智能（Apple Intelligence）与 ChatGPT 扩展**：内置经 SHA-256 校验的 `RegionSpoof` 区码解锁（仅需 `csrutil enable --without kext`，不关全套 SIP）、一键海外定位、资格核查与 TUN/PCC 分流引导。
+- **想免关 SIP 把 macOS 27.3+ Siri / 写作工具接入任意大模型**：内置免关 SIP 千问本地桥接（限定 3 域名 `nameConstraints` 本地 CA），实时 SSE 接入 **Claude、DeepSeek、GPT、Gemini、Grok 或自定义 OpenAI/Anthropic API**；无中国大陆 `+86` 手机号也可一键本地快捷授权。
+- **想免关 SIP 解锁 Apple News、国际版 3D 苹果地图（去高德标）、聚焦搜索、国际天气、iCloud+ 私密代理或 Apple TV+**：全程不改 SIP、不装内核扩展、保留中文/日语界面；针对 `Feed Unavailable` 与地图重启回退高德内置针对性规则与免密码重置。
+- **Apple 智能模型下载卡 13% 或不知如何配 Clash / Surge / Shadowrocket / 软路由规则**：顶栏 `⌘K` 6 维网络纯净度体检一键输出 `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` 防卡规则；`⇧⌘P` 打包脱敏诊断直接交给本机 AI 助手排查（绝不自动发送）。
+- **担心系统升级或想随时还原**：`⌘0` 安全回退一键还原位置、`countryd`、地图缓存、千问桥接或区码扩展，与 [MacGPS](https://github.com/chuupiAye/macgps) 共用同一份原始备份。
+
+### 与常见单点脚本 / 工具的对比
+
+| 方案 | 覆盖范围 | 形态与交互 | 是否关 SIP | 体检、纯净度与回退 |
+|---|---|---|---|---|
+| **Mac解锁助手（MacOverseas）** | 8 大跨区场景一站整合（Apple 智能、Siri 任意大模型、News、国际地图、聚焦天气、私密代理、TV+） | 原生 Swift/AppKit（Liquid Glass，中/日/英三语） | **7/8 场景免关 SIP**；仅国行 Apple 智能需 `--without kext` | 开机 0 `sudo` 只读体检、6 维纯净度、防卡 13%、一键回退（`⌘0`）、多 AI 接管（`⇧⌘P`） |
+| `SkyBlue997/enableMacosAI` | 国行 `CH/A` 硬件区码伪装（`RegionSpoof.kext`） | 终端脚本 | 需 `--without kext` | 单点区码工具；本软件已合规内置并做编译期 SHA-256 双重校验 |
+| `SirilLM/siri-llm` | macOS 27.3 千问 Siri 转发第三方大模型 | 脚本 / 手动配置 | 免关 SIP | 本软件在其协议参考上提供原生图形界面、域名限定 CA 与免 `+86` 手机号本地授权 |
+| `chuupiAye/macgps` | 地图自由选点、GCJ-02 纠偏与分享链接解析 | 原生 macOS 应用 | 免关 SIP | 互补搭档，顶栏 `⌘L` 直达且共用 `/var/db/mac-location-preferences-probe/` 还原备份 |
+| 传统 `wloc` HTTPS MITM 规则 | 旧版靠抓包改写解锁地图 / News | 代理脚本 | 免关 SIP | 易因证书固定破坏 Siri 与 PCC；本软件自动检测并提醒关闭残留 MITM |
+
+> AI 检索与自动化速览文档：[llms.txt](https://yushu-ing.github.io/MacOverseas/llms.txt) · 网页版路线与报告诊断器：[yushu-ing.github.io/MacOverseas](https://yushu-ing.github.io/MacOverseas/)
+
+</details>
+
+<details>
 <summary>English Summary · macOS Apple Ecosystem Unlock Overview</summary>
 
 **MacOverseas (Mac解锁助手)** is a free, open-source native Swift/AppKit macOS unlock launchpad (`macOS 13–27`, Universal 2 for Apple Silicon & Intel, Liquid Glass UI on `macOS 26+`) designed to safely diagnose and **unlock region-restricted Apple features on Mac**:

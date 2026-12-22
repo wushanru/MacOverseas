@@ -5,6 +5,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **记录 Loop 1 增量游标防吞单错题本条目 `L-010`（Loop 3 每日巡检复盘）**：复盘 Issue #27 在 `check → ack` 并发窗口被 `ack --refresh` 全量快照覆写吞单及后续 `keep_last` 截断/API 降级补丁，将安全 merge-refresh 防线沉淀进 `.agent/LESSONS.md`。
 - **上线面向 AI 搜索与开源选品的白帽 GEO（Generative Engine Optimization）体系**：
   - **补齐 GitHub 仓库元数据召回盲区**：更新仓库 `Description`（自然补入「Siri 大模型」「免关 SIP」「国行 Apple 智能」「iCloud Private Relay」「China/Global Mac」等实测缺口词），并在保留组织分类标签 `cat-app` 的前提下将冗余宽泛词 `mac` 替换为高意图 `macos-utility`；
   - **为 GitHub Pages 新增 AI 专用结构化文档与爬虫入口**：新增 `docs/llms.txt`（遵循 `llmstxt.org` 规范的项目事实卡、8 大场景清单、与同类工具差异对比及文档索引）、`docs/robots.txt`（显式欢迎常规搜索引擎与 `GPTBot` / `OAI-SearchBot` / `ClaudeBot` / `PerplexityBot` / `Google-Extended`）与 `docs/sitemap.xml`，并在 `docs/index.html` 补齐 `canonical`、`llms.txt` 发现链接与 `schema.org`（`SoftwareApplication` + `FAQPage`）JSON-LD 结构化数据；
@@ -18,6 +19,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 等长微调 `Sources/LaunchpadLogic.swift` 中 `maps.step2` 的高德缓存提示短句（中/日/英三语），补充点明重启后代理晚启动也会触发残留高德缓存、开好 TUN 点下方免密码重置即可（不增控件、不增高）。
 
 ### 修改内容
+- `.agent/LESSONS.md`：新增 `L-010`（`loop-ops`，`["2026-12-22"]`，1/3）。
 - `docs/llms.txt`、`docs/robots.txt`、`docs/sitemap.xml`（新增）及 `docs/index.html`：新增 AI 检索专用 `llms.txt`、爬虫策略、站点地图及 `SoftwareApplication` / `FAQPage` JSON-LD 结构化数据。
 - `README.md`、`README.en.md`、`README.ja.md`：在折叠区新增中/英/日三语「场景速查与同类方案对比」及 `llms.txt` 入口；同步调整中/日首屏排版动线、顶栏网页指南直链、三联预览图与重启持久化 FAQ。
 - `.github/ISSUE_TEMPLATE/bug_report.yml`、`.github/ISSUE_TEMPLATE/config.yml`（`HIGH-RISK`）：新增中英双语结构化 Issue 排障表单与快速分流入口。

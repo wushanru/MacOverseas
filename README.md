@@ -148,7 +148,7 @@
 ## 常见问题（FAQ）
 
 <details>
-<summary>点击展开：高频排障与技术说明（无中国手机号免登千问 / 海外机替换 ChatGPT 技术难题与共建邀请 / Apple News 提示 Feed Unavailable / ChatGPT 登录失败 / 海外版安全与常驻 / 看不到「详细信息…」/ 旧资格锁 uchg 解除失败 / 外置硬盘 / 序列号与保修 / 时区定位 / 系统更新 / 走马灯）</summary>
+<summary>点击展开：高频排障与技术说明（无中国手机号免登千问 / 海外机替换 ChatGPT 技术难题与共建邀请 / Apple News 提示 Feed Unavailable / ChatGPT 登录失败 / 重启后是否要重新弄 / 海外版安全与常驻 / 看不到「详细信息…」/ 旧资格锁 uchg 解除失败 / 外置硬盘 / 序列号与保修 / 时区定位 / 系统更新 / 走马灯）</summary>
 
 - **没有中国大陆 `+86` 手机号怎么登录「Siri 使用任何模型」？海外版 Mac 临时想体验怎么办？**  
   - **免手机号双模式登录**：启用本软件的免 SIP 千问桥接后，在系统设置点击「登录千问」会自动弹出本地双选页——**无中国手机号（含海外用户）**直接点 **「免手机号 · 一键本地快捷授权」**，纯本机完成 OAuth 授权且零数据发往阿里；**有中国大陆手机号**并希望保留官方登录态的用户，可点下方 **「使用官方千问登录」** 原样透明透传。
@@ -162,6 +162,8 @@
   能打开且未提示「当前地区不可用」说明地区解锁已生效，问题通常出在代理分流漏掉了 Apple News 拉取内容所需的 CloudKit 公开库网关或节点/缓存异常。建议按顺序排查：① 先将代理临时切到 **「全局（Global）+ 美/英/加/澳节点」** 并按 **`⌘Q` 完全退出 News 重开**，快速确认是分流漏规则还是节点问题；② 在规则模式（Clash / Surge / Shadowrocket / OpenWrt PassWall 等）把 **`DOMAIN,gateway.icloud.com`**（精准单域名，不影响国区 `*.icloud.com.cn` 或相册/云盘大流量）、**`ls.apple.com`**、**`news-edge.apple.com`**、**`news-todayconfig-edge.apple.com`**、**`news-client.apple.com`**、**`news-client-search.apple.com`**、**`news-events.apple.com`**、**`news-sports-events.apple.com`**、**`news-assets.apple.com`**、**`news.apple.com`** 与 **`apple.news`** 全部置顶到所有 `Apple DIRECT` / `geosite:apple-cn` / `GEOIP,CN` 之前；③ 若主 iCloud 为国区（`iCloud=CN`）而 App Store 登录美区，请分别检查 **Today** 与 **News+** 页面（付费 **News+** 杂志需美/英/加/澳订阅，并可在 **系统设置 → Apple 账户 → iCloud** 临时关闭 News 同步以排除国区 CloudKit 干扰）；④ 仍报错时彻底退出 News 并清理 `~/Library/Containers/com.apple.news/Data/Library/Caches/`，或更换更纯净的美区原生/住宅节点重试。
 - **系统设置「ChatGPT 扩展」跳转浏览器登录成功后，返回却报「无法登录：登录账户时出现问题」？**  
   浏览器走系统 HTTP 代理所以网页端能登录，但跳回系统设置后由后台扩展进程完成 OAuth 凭证回调（不走普通系统代理），常见原因是未开 TUN、节点走香港/大陆、出口 IP 漂移或默认浏览器回调被拦截。建议按顺序排查：① 代理选干净的**美国 / 日本 / 新加坡**节点并临时切换为 **「全局（Global）+ TUN / 增强模式」**；② 临时把系统默认浏览器设为 **Safari**，并关闭 **iCloud 私密代理**及旧版 Apple MITM；③ 按 **`⌘Q` 完全退出「系统设置」** 重开后再点登录（仍报风控可点软件顶栏 **「纯净度（`⌘K`）」** 换低风险节点；登录绑定成功后即可切回规则模式）；④ 若不想绑定账号，直接开启「使用 ChatGPT」匿名模式同样可用。
+- **重启 Mac 后需要重新弄吗？为什么重启后界面又变橙色或地图变回高德？**  
+  **不需要重新安装或重新解锁。** 写入的海外定位、`countryd` 国家码锁、系统地区、国行区码解锁（`RegionSpoof`）与免 SIP 千问桥接均持久化保存并自带开机恢复；重启后若看到多项变橙色或靠代理的功能失效，通常只需核对 3 点：① **代理与 TUN 是否开机自启**——Clash Verge（未装服务模式）/ FlClash / Mac 版小火箭（Shadowrocket）重启后常断连或自动关闭 TUN，请开启代理的「开机自启 + 服务模式」或手动重新打开 TUN 后点软件刷新；② **开机空窗期地图被刷回高德**——刚开机代理尚未启动时，系统地图后台 `geod` 会连国内网把缓存写回高德，开好 TUN 后在软件内点一次 **「一键重置地图缓存」**（免密码）即可秒切回国际服；③ **确认未关闭系统后台项**——检查 **系统设置 → 通用 → 登录项与扩展 → 允许在后台** 中未误关相关后台项（国行用户若重启后区码仍未恢复，可查看 `/var/log/region-kext.log` 或复制脱敏体检报告反馈）。
 - **海外版 / 日本版 Mac 安装后会动 SIP、装内核扩展或以管理员权限常驻后台吗？**  
   **不会。** 日常打开与全部体检为 100% 只读、零 `sudo`、不注册后台常驻服务；`RegionSpoof.kext` 与 `csrutil enable --without kext` **仅限中国大陆版（`CH/A`）**主动点击解锁 Apple 智能时才会经系统密码框安装，日本版等非国行 Mac 绝不会动 SIP 或装 kext（连 Apple News / Spotlight 切系统地区也全程免密码）。若外版 Mac 本身无需跨区解锁（如美区 Apple News），完全不必安装；对未公证的 Ad-hoc 签名有顾虑也可审查全部开源代码后运行 `bash build.sh` 本地自编译。
 - **「隐私与安全性」里看不到「部分系统软件需要你注意才能使用 → 详细信息…」或「允许」按钮？**  

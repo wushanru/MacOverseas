@@ -2,6 +2,26 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+
+### 更新内容
+- **补充中/日/英三语「重启 Mac 后是否需要重新弄」FAQ 并微调地图缓存提示文案**：
+  - 在三语 README（`README.md`、`README.ja.md`、`README.en.md`）折叠 FAQ 新增重启持久化与排障条目，明确说明海外定位、`countryd` 国家码锁、系统地区、国行 `RegionSpoof` 与免 SIP 千问桥接均自动持久保存无需重装，并给出 3 个最快排查点（代理客户端「开机自启 + 服务模式/TUN」、开机空窗期地图被 `geod` 刷回高德后免密码一键重置缓存、系统「登录项与扩展 → 允许在后台」核查）；
+  - 等长微调 `Sources/LaunchpadLogic.swift` 中 `maps.step2` 的高德缓存提示短句（中/日/英三语），补充点明重启后代理晚启动也会触发残留高德缓存、开好 TUN 点下方免密码重置即可（不增控件、不增高）。
+
+### 修改内容
+- `README.md`、`README.ja.md`、`README.en.md`：在折叠 FAQ 摘要与正文同步新增三语重启持久化与排障说明。
+- `Sources/LaunchpadLogic.swift`：等长优化 `maps.step2` 残留高德缓存时的三语引导短句。
+- `CHANGELOG.md`：记录本轮文档与提示文案优化。
+
+### 原因与踩坑
+- 社区反馈「重启 Mac 后要重新弄，连之前靠魔法的功能也要重弄」；逐项核查持久化机制与实机日志后确认底层配置本身未丢失，主因是部分代理客户端重启后未自启或自动关闭 TUN（触发多项瓷砖变橙），以及开机至 TUN 启动空窗期 `geod` 直连国内将 `ActiveTileGroup.pbd` 刷回高德国内服。按产品极简克制红线，不在免 SIP 场景新增后台常驻，也不在无复现日志前盲改 `HIGH-RISK` kext 脚本，而是通过三语 FAQ 与 1 句等长提示直指根因。
+
+### 验证方式
+- 运行 `bash build.sh /tmp/MacOverseas-verify.app`（全量规则同步、核心/Swift↔JS/QwenBridge/Launchpad 三语零截断单测与 Universal 2 验签）及 `python3 Tools/loop/audit_repo.py --ci` 全量通过。
+
+---
+
 ## [1.3.4] - 2026-12-21
 
 ### 更新内容

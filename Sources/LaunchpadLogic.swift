@@ -564,7 +564,7 @@ struct LaunchpadState {
         case "maps.step2":
             if snapshot.tileGroupStatus == .chinaAutoNavi && !snapshot.countrydCombined.contains("CN") {
                 return LaunchNextAction(
-                    summary: L("海外定位已就绪，仅残留旧的高德地图缓存；点下方免密码一键清理缓存后重开地图即可。", ja: "海外位置は設定済みで、古い中国マップのキャッシュのみ残っています。パスワード不要でキャッシュをリセットできます。", en: "Overseas location is ready—only stale China Maps cache remains. Reset the cache without a password and reopen Maps."),
+                    summary: L("海外定位已就绪，仅高德缓存未清（重启代理晚启也会触发）；开好 TUN 点下方免密码重置即可。", ja: "海外位置は設定済みですが中国マップキャッシュが残っています（再起動時の通信遅延でも発生）。TUN 有効後に下でリセット。", en: "Overseas location is ready, but China Maps cache remains (can happen after reboot before TUN starts). Reset below with TUN on."),
                     buttonLabel: L("一键重置地图缓存", ja: "マップキャッシュをリセット", en: "Reset Maps Cache"),
                     destination: .builtInResetMapsCache,
                     canRefreshPCC: false,

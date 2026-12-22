@@ -26,7 +26,7 @@ Universal 2 (Apple Silicon & Intel) · Requires macOS 13+ (Liquid Glass enabled 
   <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.4/MacOverseas-1.3.4-macOS-Universal.dmg"><img src="assets/btn-download-en.png" alt="Download Latest Release v1.3.4 (Universal 2 DMG)" width="368" /></a>
 </p>
 
-[📦 All Releases / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌍 Who Is It For?](#who-is-macoverseas-for) · [✨ 8 Scenarios](#8-launchpad-scenarios--one-click-restore) · [🚀 Quick Start](#quick-start) · [🛡 Permissions & Privacy](#permissions-risks-and-privacy) · [💬 Feedback](#feedback-and-community)
+[📦 All Releases / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web Guide](https://yushu-ing.github.io/MacOverseas/) · [🌍 Who Is It For?](#who-is-macoverseas-for) · [✨ 8 Scenarios](#8-launchpad-scenarios--one-click-restore) · [🚀 Quick Start](#quick-start) · [🛡 Permissions & Privacy](#permissions-risks-and-privacy) · [💬 Feedback](#feedback-and-community)
 
 <p>
   <a href="https://yushu.ing"><picture><source
@@ -74,16 +74,16 @@ Universal 2 (Apple Silicon & Intel) · Requires macOS 13+ (Liquid Glass enabled 
 <table>
   <tr>
     <td align="center" width="33%">
+      <img src="assets/preview-qwenbridge.png" alt="Any AI for Siri: Zero-SIP bridge connecting Siri to Claude, DeepSeek, GPT, and Gemini" width="100%" /><br />
+      <sub><b>Any AI for Siri (No SIP · 27.3+)</b><br />Claude · DeepSeek · GPT · Gemini &amp; Image</sub>
+    </td>
+    <td align="center" width="33%">
       <img src="assets/preview-purity.png" alt="6-axis network purity diagnostics and Apple CDN 13% stall fix" width="100%" /><br />
       <sub><b>6-Axis Network Purity (⌘K)</b><br />Egress consistency · Leak check · 13% stall fix</sub>
     </td>
     <td align="center" width="33%">
       <img src="assets/preview-rollback.png" alt="Safe Restore and macOS update preparation" width="100%" /><br />
-      <sub><b>Safe Restore &amp; Update Prep (⌘0)</b><br />Restore location/country code · Remove kext</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="assets/preview-macgps.png" alt="MacGPS toolbar integration card" width="100%" /><br />
-      <sub><b>MacGPS Integration (⌘L)</b><br />Free map pinning · Shared restore backup</sub>
+      <sub><b>Safe Restore &amp; Update Prep (⌘0)</b><br />Restore location/country · Remove bridge/kext</sub>
     </td>
   </tr>
 </table>

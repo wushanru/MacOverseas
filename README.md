@@ -27,7 +27,7 @@
   <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.4/MacOverseas-1.3.4-macOS-Universal.dmg"><img src="assets/btn-download.png" alt="下载最新版本 v1.3.4 (Universal 2 DMG)" width="368" /></a>
 </p>
 
-[📦 全部版本 / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [💬 问题反馈](#问题反馈与交流) · [✨ 8 大解锁场景](#覆盖的-8-大外区解锁场景) · [🚀 快速上手](#怎么用) · [🛡 权限与隐私](#权限边界风险声明与网络隐私披露)
+[📦 全部版本 / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 网页版指南](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 大解锁场景](#覆盖的-8-大外区解锁场景) · [🚀 快速上手](#怎么用) · [🛡 权限与隐私](#权限边界风险声明与网络隐私披露) · [💬 问题反馈](#问题反馈与交流)
 
 <p>
   <a href="https://yushu.ing"><picture><source
@@ -47,31 +47,6 @@
 
 </div>
 
-## 问题反馈与交流
-
-使用中遇到问题、有功能建议或想交流折腾心得，**优先推荐通过 QQ 频道反馈**（方便贴图排查、响应最快），也可以通过微信公众号、X（Twitter）或直接提交 GitHub Issue 联系小宇：
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="assets/qr-wechat.png" alt="微信公众号二维码" width="148" /><br />
-      <b>微信公众号</b><br />
-      <sub>扫码关注 · 教程更新与留言反馈</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="assets/qr-qq-channel.png" alt="QQ 频道二维码：小宇黑科技" width="148" /><br />
-      <b>QQ 频道 · 优先推荐</b><br />
-      <sub>小宇黑科技 · 频道号 <code>XiaoyuBoi001</code></sub>
-    </td>
-    <td align="center" width="34%">
-      <b>在线直达渠道</b><br /><br />
-      <a href="https://x.com/xiaoyuboi"><img src="https://img.shields.io/badge/Follow-@xiaoyuboi-111827?style=for-the-badge&logo=x&logoColor=white" alt="X @xiaoyuboi" /></a><br /><br />
-      <a href="https://github.com/yushu-ing/MacOverseas/issues"><img src="https://img.shields.io/badge/GitHub-提交%20Issue-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="提交 GitHub Issue" /></a><br /><br />
-      <sub>动态 / 私信交流 · Bug 与需求追踪</sub>
-    </td>
-  </tr>
-</table>
-
 > [!IMPORTANT]
 > **首次打开提示「已损坏」或「无法验证开发者」？**  
 > 本软件免费开源、采用 Ad-hoc 本地签名（未购买付费 Apple 开发者公证），被系统拦截属于正常现象；**macOS 15 起仅靠右键打开已无法放行**，按下面任一方式操作一次即可：
@@ -89,16 +64,16 @@
 <table>
   <tr>
     <td align="center" width="33%">
+      <img src="assets/preview-qwenbridge.png" alt="Siri 使用任何模型：macOS 27.3+ 免关 SIP 接入 Claude / DeepSeek / GPT / Gemini" width="100%" /><br />
+      <sub><b>Siri 使用任何模型（免关 SIP）</b><br />Claude · DeepSeek · GPT · Gemini 绘图</sub>
+    </td>
+    <td align="center" width="33%">
       <img src="assets/preview-purity.png" alt="网络纯净度 6 维体检与模型 CDN 防卡 13%" width="100%" /><br />
       <sub><b>网络纯净度 6 维体检（⌘K）</b><br />出口一致性 · 防泄漏 · 模型防卡 13%</sub>
     </td>
     <td align="center" width="33%">
       <img src="assets/preview-rollback.png" alt="安全回退与系统升级准备" width="100%" /><br />
-      <sub><b>安全回退与升级准备（⌘0）</b><br />一键恢复定位/国家码 · 卸载区码扩展</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="assets/preview-macgps.png" alt="顶栏 MacGPS 配套联动卡片" width="100%" /><br />
-      <sub><b>配套联动 MacGPS（⌘L）</b><br />地图自由选点 · 共用同一份还原备份</sub>
+      <sub><b>安全回退与升级准备（⌘0）</b><br />恢复定位/国家码 · 清理桥接 · 卸载扩展</sub>
     </td>
   </tr>
 </table>
@@ -240,13 +215,40 @@ shasum -a 256 MacOverseas-1.3.4-macOS-Universal.dmg
 <details>
 <summary>English Summary · macOS Apple Ecosystem Unlock Overview</summary>
 
-**MacOverseas (Mac解锁助手)** is a free, open-source native Swift/AppKit macOS unlock launchpad (`macOS 13+`, Universal 2 for Apple Silicon & Intel, Liquid Glass UI on `macOS 26+`) designed to safely diagnose and **unlock region-restricted Apple features on Mac**:
+**MacOverseas (Mac解锁助手)** is a free, open-source native Swift/AppKit macOS unlock launchpad (`macOS 13–27`, Universal 2 for Apple Silicon & Intel, Liquid Glass UI on `macOS 26+`) designed to safely diagnose and **unlock region-restricted Apple features on Mac**:
 
-- **Unlock Apple Intelligence & ChatGPT Siri Extension** on China-mainland (`CH/A`) or region-restricted Macs (Apple Silicon M-series), including built-in `RegionSpoof` support and zero-SIP **Siri Any-Model Bridge** (`macOS 27.3+` Qwen track).
-- **Zero-SIP Mac Unlock Scenarios**: unlock **Apple News**, **Global 3D Apple Maps**, **Spotlight & Weather**, **iCloud+ Private Relay**, and **Apple TV+ / Books / Podcasts / Music** with built-in location/country-code lock and proxy routing rules.
-- **Read-Only Startup Diagnostics & Safe Rollback**: zero `sudo` on launch, 6-dimension proxy cleanliness & Apple CDN 13%-stuck checks, anonymized diagnostic reports, and one-click rollback before macOS updates.
+- **Unlock Apple Intelligence, ChatGPT Siri Extension & Any AI for Siri**: Supports China-mainland (`CH/A`) and global Macs (Apple Silicon M-series), featuring built-in `RegionSpoof` and zero-SIP **Siri Any-Model Bridge** (`macOS 27.3+` Qwen track connecting Siri & Writing Tools to **Claude, DeepSeek, GPT, Gemini, Grok, or any custom OpenAI/Anthropic-compatible LLM** with no `+86` phone needed).
+- **Zero-SIP Mac Unlock Scenarios**: Unlock **Apple News & News+**, **Global 3D Apple Maps (Look Around)**, **Spotlight & International Weather**, **iCloud+ Private Relay**, and **Apple TV+ / Books / Podcasts / Music** with built-in location/country-code lock and read-only proxy routing rules.
+- **Read-Only Startup Diagnostics & Safe Rollback**: Zero `sudo` on launch, 6-dimension proxy cleanliness & Apple CDN 13%-stuck checks, anonymized diagnostic reports, and one-click rollback before macOS updates.
 
 </details>
+
+---
+
+## 问题反馈与交流
+
+使用中遇到问题或想交流折腾心得，**优先推荐通过 QQ 频道反馈**（方便贴图排查、响应最快），也可以通过微信公众号、X（Twitter）或直接提交 GitHub Issue 联系小宇：
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="assets/qr-wechat.png" alt="微信公众号二维码" width="148" /><br />
+      <b>微信公众号</b><br />
+      <sub>扫码关注 · 教程更新与留言反馈</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/qr-qq-channel.png" alt="QQ 频道二维码：小宇黑科技" width="148" /><br />
+      <b>QQ 频道 · 优先推荐</b><br />
+      <sub>小宇黑科技 · 频道号 <code>XiaoyuBoi001</code></sub>
+    </td>
+    <td align="center" width="34%">
+      <b>在线直达渠道</b><br /><br />
+      <a href="https://x.com/xiaoyuboi"><img src="https://img.shields.io/badge/Follow-@xiaoyuboi-111827?style=for-the-badge&logo=x&logoColor=white" alt="X @xiaoyuboi" /></a><br /><br />
+      <a href="https://github.com/yushu-ing/MacOverseas/issues"><img src="https://img.shields.io/badge/GitHub-提交%20Issue-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="提交 GitHub Issue" /></a><br /><br />
+      <sub>动态 / 私信交流 · Bug 与需求追踪</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

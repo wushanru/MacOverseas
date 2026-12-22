@@ -27,9 +27,7 @@ Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降
   <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.4/MacOverseas-1.3.4-macOS-Universal.dmg"><img src="assets/btn-download-ja.png" alt="最新リリース v1.3.4 をダウンロード (Universal 2 DMG)" width="368" /></a>
 </p>
 
-<br />
-
-[📦 全リリース / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [💬 フィードバック](#フィードバックお問い合わせ) · [✨ 8 つの対応シナリオ](#対応する-8-つの海外機能シナリオ) · [🚀 使い方](#使い方) · [🛡 権限とプライバシー](#権限の範囲リスクおよびプライバシー開示)
+[📦 全リリース / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web ガイド](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 つの対応シナリオ](#対応する-8-つの海外機能シナリオ) · [🚀 使い方](#使い方) · [🛡 権限とプライバシー](#権限の範囲リスクおよびプライバシー開示) · [💬 フィードバック](#フィードバックお問い合わせ)
 
 <p>
   <a href="https://yushu.ing"><picture><source
@@ -49,31 +47,6 @@ Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降
 
 </div>
 
-## フィードバック・お問い合わせ
-
-不具合の報告、誤検知のフィードバック、機能要望は **GitHub Issue**（再現手順や匿名化診断レポートの添付に最適）または **X（`@xiaoyuboi`）**、QQ チャンネル、WeChat 公式アカウントからお気軽にご連絡ください：
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="assets/qr-wechat.png" alt="WeChat 公式アカウント QR" width="148" /><br />
-      <b>WeChat 公式アカウント</b><br />
-      <sub>スキャンしてフォロー・メッセージ相談</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="assets/qr-qq-channel.png" alt="QQ チャンネル QR：小宇黑科技" width="148" /><br />
-      <b>QQ チャンネル</b><br />
-      <sub>小宇黑科技 · ID <code>XiaoyuBoi001</code></sub>
-    </td>
-    <td align="center" width="34%">
-      <b>オンライン窓口（推奨）</b><br /><br />
-      <a href="https://github.com/yushu-ing/MacOverseas/issues"><img src="https://img.shields.io/badge/GitHub-Issue%20%E3%82%92%E6%8A%95%E7%A8%BF-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Issue を投稿" /></a><br /><br />
-      <a href="https://x.com/xiaoyuboi"><img src="https://img.shields.io/badge/Follow-@xiaoyuboi-111827?style=for-the-badge&logo=x&logoColor=white" alt="X @xiaoyuboi" /></a><br /><br />
-      <sub>バグ報告・要望追跡・最新情報</sub>
-    </td>
-  </tr>
-</table>
-
 > [!IMPORTANT]
 > **初回起動時に「壊れているため開けません」または「開発元を検証できません」と表示された場合**  
 > 本アプリは無料オープンソースで、Ad-hoc ローカル署名を採用しています（有料の Apple 公証未取得のため Gatekeeper にブロックされます）。**macOS 15 以降は右クリック「開く」だけでは解除できない**ため、以下のいずれかを初回のみ実行してください：
@@ -91,16 +64,16 @@ Apple シリコン（M シリーズ）＆ Intel Mac 両対応 · macOS 13 以降
 <table>
   <tr>
     <td align="center" width="33%">
+      <img src="assets/preview-qwenbridge.png" alt="Siri で任意モデル：SIP 不要で Claude / DeepSeek / GPT / Gemini へ接続" width="100%" /><br />
+      <sub><b>Siri で任意モデル（SIP 不要）</b><br />Claude · DeepSeek · GPT · Gemini 連携</sub>
+    </td>
+    <td align="center" width="33%">
       <img src="assets/preview-purity.png" alt="ネットワーク清浄度 6 軸診断と 13% 停止対策" width="100%" /><br />
       <sub><b>ネットワーク清浄度 6 軸診断（⌘K）</b><br />出口一致 · リーク検知 · 13% 停止対策</sub>
     </td>
     <td align="center" width="33%">
       <img src="assets/preview-rollback.png" alt="安全な復元と macOS アップデート準備" width="100%" /><br />
-      <sub><b>安全な復元・OS 更新準備（⌘0）</b><br />位置/国コード復元 · 地域コード拡張の削除</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="assets/preview-macgps.png" alt="ツールバーの MacGPS 連携カード" width="100%" /><br />
-      <sub><b>MacGPS 連携（⌘L）</b><br />地図で自由選択 · 同一バックアップを共有</sub>
+      <sub><b>安全な復元・OS 更新準備（⌘0）</b><br />位置/国コード復元 · ブリッジ/拡張削除</sub>
     </td>
   </tr>
 </table>
@@ -238,6 +211,33 @@ shasum -a 256 MacOverseas-1.3.4-macOS-Universal.dmg
 ```
 
 </details>
+
+---
+
+## フィードバック・お問い合わせ
+
+不具合の報告や誤検知のフィードバックは **GitHub Issue**（再現手順や匿名化診断レポートの添付に最適）または **X（`@xiaoyuboi`）**、QQ チャンネル、WeChat 公式アカウントからお気軽にご連絡ください：
+
+<table>
+  <tr>
+    <td align="center" width="34%">
+      <b>オンライン窓口（推奨）</b><br /><br />
+      <a href="https://github.com/yushu-ing/MacOverseas/issues"><img src="https://img.shields.io/badge/GitHub-Issue%20%E3%82%92%E6%8A%95%E7%A8%BF-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Issue を投稿" /></a><br /><br />
+      <a href="https://x.com/xiaoyuboi"><img src="https://img.shields.io/badge/Follow-@xiaoyuboi-111827?style=for-the-badge&logo=x&logoColor=white" alt="X @xiaoyuboi" /></a><br /><br />
+      <sub>バグ報告・要望追跡・最新情報</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/qr-qq-channel.png" alt="QQ チャンネル QR：小宇黑科技" width="148" /><br />
+      <b>QQ チャンネル</b><br />
+      <sub>小宇黑科技 · ID <code>XiaoyuBoi001</code></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/qr-wechat.png" alt="WeChat 公式アカウント QR" width="148" /><br />
+      <b>WeChat 公式アカウント</b><br />
+      <sub>スキャンしてフォロー・メッセージ相談</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

@@ -1855,6 +1855,20 @@ import QuartzCore
                 precondition(srState.nextAction(for: gptStep1).summary.contains("MITM"), "gpt.step1 nextAction must surface Apple MITM in \(lang)")
             }
         }
+        // Opus review follow-up: targeted nextAction copy for ChatGPT PCC-only failure & Private Relay TUN+CN exit
+        let gptPCCOnlyState = LaunchpadState(
+            snapshot: makeSnapshot(region: overseas, probes: makeProbes(pccRelay: .timeout, chatgpt: .ok(detail: "出口 US"), proxyMode: .tunActive)),
+            manualConfirmed: ["gpt.step2"]
+        )
+        let gptPCCStep = gptPCCOnlyState.remainingSteps(for: .chatgptExtension).first { $0.id == "gpt.step1" }!
+        precondition(gptPCCOnlyState.nextAction(for: gptPCCStep).summary.contains("apple-relay"), "gpt.step1 PCC-only failure must point to apple-relay.*")
+
+        let relayTUNCNState = LaunchpadState(
+            snapshot: makeSnapshot(region: overseas, probes: makeProbes(pepGcc: "CN", privateRelay: .ok(detail: "连通"), proxyMode: .tunActive)),
+            manualConfirmed: []
+        )
+        let relayStep2 = relayTUNCNState.remainingSteps(for: .privateRelay).first { $0.id == "relay.step2" }!
+        precondition(relayTUNCNState.nextAction(for: relayStep2).summary.contains("ls.apple.com"), "relay.step2 TUN+CN exit must point to ls.apple.com")
 
         print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star milestone flows, trilingual (zh/ja/en) i18n/layout checks, and 8-tile 4x2 (incl. QwenBridge) + header recovery UI tests passed.")
         print("PASS: centered transforms, loading states, immediate result visibility, modal replacement and synchronous hit testing.")

@@ -3523,7 +3523,11 @@ enum ScenarioEvaluator {
         let step1Blocker: String? = {
             if probesLoading { return L("正在探测 OpenAI 出口地区与 Siri / PCC 连通性…", ja: "OpenAI の出口地域と Siri / PCC 接続を診断中…", en: "Probing OpenAI exit region and Siri / PCC connectivity…") }
             if !mitmClean { return L("检测到 Apple 域名 HTTPS MITM 解密，会阻断苹果中继导致 ChatGPT 不可用", ja: "Apple ドメインの HTTPS MITM 復号を検出しました。中継通信が遮断されます", en: "Apple HTTPS MITM decryption detected, which breaks Apple Relay for ChatGPT") }
-            if !tunOK { return L("当前仅开系统代理，SiriPreferenceExtension 进程无法被接管", ja: "システムプロキシのみのため SiriPreferenceExtension を制御できません", en: "System proxy only; SiriPreferenceExtension cannot be routed without TUN") }
+            if !tunOK {
+                return s.probes.proxyMode == .systemProxyOnly
+                    ? L("当前仅开系统代理，SiriPreferenceExtension 进程无法被接管", ja: "システムプロキシのみのため SiriPreferenceExtension を制御できません", en: "System proxy only; SiriPreferenceExtension cannot be routed without TUN")
+                    : L("当前未检测到海外代理出口，请开启代理 TUN / 增强模式并切海外节点", ja: "海外プロキシ出口を検出できません。TUN / 拡張モードを有効にし海外ノードへ切り替えてください", en: "No overseas proxy exit detected; enable TUN / Enhanced Mode and pick an overseas node")
+            }
             if !gptOK { return L("OpenAI 接口状态异常（\(s.probes.chatgpt.shortText)），请更换美/日/新节点并置顶规则", ja: "OpenAI 接続が異常です（\(s.probes.chatgpt.shortText)）。米国・日本・シンガポール等のノードへ変更してください", en: "OpenAI endpoint issue (\(s.probes.chatgpt.shortText)); switch to a US/Japan/Singapore node and prioritize rules") }
             if !siriOK { return L("Siri 后端（guzzoni.apple.com）不可达", ja: "Siri サーバー（guzzoni.apple.com）へ到達できません", en: "Siri backend (guzzoni.apple.com) is unreachable") }
             if !pccOK { return L("Apple 私有云中继（apple-relay）不可达，未登录或中继调用 ChatGPT 会报不可用", ja: "Apple 中継（apple-relay）へ到達できず、ChatGPT 拡張が利用不可になります", en: "Apple Relay (apple-relay) is unreachable, causing ChatGPT unavailable errors") }
@@ -3577,7 +3581,7 @@ enum ScenarioEvaluator {
                 completed: step1OK,
                 primaryAction: tunOK
                     ? .copyAIProxyFix(label: L("不会配？让 AI 帮我自动改好代理", ja: "AI にプロキシ設定を自動調整してもらう", en: "Need Help? Let AI Configure Proxy"), scenario: .chatgptExtension)
-                    : .recheckNow(label: L("我已开 TUN 并换节点，重新检测", ja: "TUN・ノード切替済み・再診断", en: "TUN & Node Ready, Re-check")),
+                    : .recheckNow(label: L("重新检测", ja: "再診断", en: "Re-check")),
                 secondaryActions: [
                     tunOK ? .recheckNow(label: L("重新检测", ja: "再診断", en: "Re-check")) : .copyAIProxyFix(label: L("让 AI 帮我自动改好代理", ja: "AI にプロキシ設定を任せる", en: "Let AI Configure Proxy"), scenario: .chatgptExtension),
                     .revealProxyRules(label: L("手动查看规则（进阶）", ja: "ルールを手動表示（上級）", en: "View Rules Manually (Adv.)"), scenarios: [.chatgptExtension, .appleIntelligence]),
@@ -3595,7 +3599,7 @@ enum ScenarioEvaluator {
                     : L("已手动确认开启", ja: "手動確認済み", en: "Manually confirmed"),
                 blockerReason: (chinaTrackBlocked && qwenBridgeHealthy)
                     ? L("本地桥接已在运行，但系统设置尚未开启「使用千问」；不开启时直接问 Siri 会卡在「正在处理…」", ja: "ブリッジは稼働中ですがシステム設定の「Qwen を使用」がオフのため、Siri が処理中で止まります", en: "Local bridge is running, but \"Use Qwen\" is off in System Settings — Siri will hang on \"Working…\" until enabled")
-                    : L("打开系统设置启用 ChatGPT 扩展；若曾报 unavailable，临时全局关开一次开关即可", ja: "システム設定で ChatGPT 拡張を有効にしてください（unavailable と出た場合は一時的に Global でオフ→オン）", en: "Enable the ChatGPT extension in System Settings; if it shows unavailable, toggle it off and on under Global mode"),
+                    : L("打开系统设置启用 ChatGPT 扩展；若报不可用，先在扩展里登录 ChatGPT，仍不行再临时全局关开一次", ja: "システム設定で ChatGPT 拡張を有効化。利用不可と出る場合は先に ChatGPT へログインし、改善しなければ一時的に Global でオフ→オン", en: "Enable ChatGPT in System Settings; if unavailable, sign in to ChatGPT first or briefly toggle it off and on under Global mode"),
                 instructions: (chinaTrackBlocked && qwenBridgeHealthy)
                     ? [
                         L("打开「系统设置 → Apple 智能与 Siri → 扩展 → 千问」，开启「使用千问」并完成登录", ja: "「システム設定 → Apple Intelligence と Siri → 拡張機能 → Qwen」で「Qwen を使用」をオンにしてサインインします", en: "Open System Settings → Apple Intelligence & Siri → Extensions → Qwen, turn on \"Use Qwen\" and sign in"),
@@ -3979,8 +3983,16 @@ enum ScenarioEvaluator {
 
         let step2Blocker: String? = {
             if probesLoading { return L("正在探测中继与出口连通性…", ja: "リレーと出口の接続を診断中…", en: "Probing relay and exit connectivity…") }
-            if !tunOK { return L("当前仅开系统代理，私密代理系统服务需开启代理 TUN / 增强模式（含 UDP）", ja: "システムプロキシのみのため、TUN / 拡張モード（UDP 含む）が必要です", en: "System proxy only; Private Relay daemons require TUN / Enhanced Mode (with UDP)") }
-            if !pepOK { return L("Apple 出口检测为 \(s.probes.pepGcc ?? "失败")，需把 ls.apple.com 与 mask-api.icloud.com 指向外区节点", ja: "Apple 出口が \(s.probes.pepGcc ?? "失敗") です。ls.apple.com と mask-api.icloud.com を海外ノードへ向けてください", en: "Apple exit is \(s.probes.pepGcc ?? "Failed"); route ls.apple.com and mask-api.icloud.com through a non-China node") }
+            if !tunOK {
+                return s.probes.proxyMode == .systemProxyOnly
+                    ? L("当前仅开系统代理，私密代理系统服务需开启代理 TUN / 增强模式（含 UDP）", ja: "システムプロキシのみのため、TUN / 拡張モード（UDP 含む）が必要です", en: "System proxy only; Private Relay daemons require TUN / Enhanced Mode (with UDP)")
+                    : L("当前未检测到海外代理出口，请开启代理 TUN / 增强模式（含 UDP）并切外区节点", ja: "海外プロキシ出口を検出できません。TUN / 拡張モード（UDP 含む）を有効にし海外ノードへ切り替えてください", en: "No overseas proxy exit detected; enable TUN / Enhanced Mode (with UDP) and pick an overseas node")
+            }
+            if !pepOK {
+                return s.probes.pepGcc == nil
+                    ? L("Apple 出口检测超时，请重新检测", ja: "Apple 出口の診断がタイムアウトしました。再診断してください", en: "Apple exit check timed out — please re-check")
+                    : L("Apple 出口检测为 \(s.probes.pepGcc!)，需把 ls.apple.com 与 mask-api.icloud.com 指向外区节点", ja: "Apple 出口が \(s.probes.pepGcc!) です。ls.apple.com と mask-api.icloud.com を海外ノードへ向けてください", en: "Apple exit is \(s.probes.pepGcc!); route ls.apple.com and mask-api.icloud.com through a non-China node")
+            }
             if !relayOK { return L("mask-api.icloud.com 当前不可达，可能被代理规则拦截或直连失败", ja: "mask-api.icloud.com に到達できません。プロキシルールで遮断されている可能性があります", en: "mask-api.icloud.com is currently unreachable; it may be blocked by proxy rules or direct routing") }
             return nil
         }()
@@ -4017,7 +4029,7 @@ enum ScenarioEvaluator {
                 completed: step2OK,
                 primaryAction: tunOK
                     ? .copyAIProxyFix(label: L("不会配？让 AI 帮我自动改好代理", ja: "AI にプロキシ設定を自動調整してもらう", en: "Need Help? Let AI Configure Proxy"), scenario: .privateRelay)
-                    : .recheckNow(label: L("我已开 TUN，重新检测", ja: "TUN をオンにした・再診断", en: "TUN Enabled, Re-check")),
+                    : .recheckNow(label: L("重新检测", ja: "再診断", en: "Re-check")),
                 secondaryActions: [
                     tunOK ? .recheckNow(label: L("重新检测", ja: "再診断", en: "Re-check")) : .copyAIProxyFix(label: L("让 AI 帮我自动改好代理", ja: "AI にプロキシ設定を任せる", en: "Let AI Configure Proxy"), scenario: .privateRelay),
                     .revealProxyRules(label: L("手动查看规则（进阶）", ja: "ルールを手動表示（上級）", en: "View Rules Manually (Adv.)"), scenarios: [.privateRelay]),

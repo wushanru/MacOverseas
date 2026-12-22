@@ -240,7 +240,7 @@
       issues.push({ level: "warn", title: "OpenAI / ChatGPT 扩展接口受限或超时", fix: "将 openai.com / chatgpt.com 与 SiriPreferenceExtension 指向美/日/新等支持节点（避开香港/大陆）。" });
     }
     if (/PrivateRelay=(?:FAIL|BLOCKED|TIMEOUT)/i.test(raw)) {
-      issues.push({ level: "warn", title: "iCloud+ 私密代理中继不可达", fix: "在代理规则放行 mask-api.icloud.com、mask.icloud.com 及 *.apple-dns.net。" });
+      issues.push({ level: "warn", title: "iCloud+ 私密代理中继不可达", fix: "开启代理 TUN / 增强模式（含 UDP），并将 ls.apple.com、mask-api.icloud.com、mask.icloud.com 及 *.apple-dns.net 置顶到 Apple 直连规则之前。" });
     }
     if (/IPv6Leak=true/i.test(raw)) {
       issues.push({ level: "warn", title: "检测到 IPv6 直连可能绕过代理", fix: "在代理软件中启用 IPv6 接管或在系统网络设置将 IPv6 设为「仅限本地链路」。" });

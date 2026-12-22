@@ -625,7 +625,13 @@ struct LaunchpadState {
             } else if snapshot.probes.proxyMode == .systemProxyOnly {
                 summary = L("打开代理软件的「TUN / 增强模式」并选海外节点（Surge 顺便关掉「设为系统代理」）。", ja: "プロキシで「TUN / 拡張モード」をオンにして海外ノードを選択してください（Surge はシステムプロキシをオフ）。", en: "Enable TUN / Enhanced Mode in your proxy app and pick an overseas node (in Surge, also turn off Set as System Proxy).")
             } else if step.id == "gpt.step1" {
-                summary = L("打开代理「TUN 模式」并切到美国 / 日本 / 新加坡节点（OpenAI 不支持香港出口）。", ja: "プロキシの「TUN モード」をオンにし、米国・日本・シンガポール等を選択してください（香港は OpenAI 非対応）。", en: "Enable TUN Mode in your proxy and switch to a US, Japan, or Singapore node (OpenAI doesn't support Hong Kong exits).")
+                if snapshot.probes.isDaemonTrafficRouted && snapshot.probes.chatgpt.isOK && !snapshot.probes.pccRelay.isOK {
+                    summary = L("OpenAI 已通，但 apple-relay 不通：请将 apple-relay.* 置顶走海外（避开 Apple 直连组）。", ja: "OpenAI は疎通していますが apple-relay に到達できません。apple-relay.* を先頭で海外経由にしてください。", en: "OpenAI is reachable, but apple-relay failed—pin apple-relay.* above Apple DIRECT rules.")
+                } else {
+                    summary = L("打开代理「TUN 模式」并切到美国 / 日本 / 新加坡节点（OpenAI 不支持香港出口）。", ja: "プロキシの「TUN モード」をオンにし、米国・日本・シンガポール等を選択してください（香港は OpenAI 非対応）。", en: "Enable TUN Mode in your proxy and switch to a US, Japan, or Singapore node (OpenAI doesn't support Hong Kong exits).")
+                }
+            } else if step.id == "relay.step2" && snapshot.probes.isDaemonTrafficRouted && snapshot.probes.pepGcc == "CN" {
+                summary = L("TUN 已生效，但 ls.apple.com 被 Apple/CN 直连规则截走，请置顶到直连规则之前。", ja: "TUN は有効ですが ls.apple.com が Apple/CN 直結ルールに奪われています。直結ルールより先頭へ配置してください。", en: "TUN is active, but ls.apple.com is hitting Apple/CN DIRECT rules—pin it above DIRECT rules.")
             } else {
                 summary = L("确保代理已开「TUN 模式」并选海外节点；规则模式不通可先切「全局」或点下方交给 AI 配好。", ja: "プロキシの「TUN モード」と海外ノードを確認してください。ルールモードで通らない場合は Global または下の AI 自動設定をお試しください。", en: "Make sure TUN Mode and an overseas node are active. If Rule mode fails, try Global or let AI configure it below.")
             }

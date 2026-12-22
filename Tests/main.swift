@@ -1534,6 +1534,40 @@ test("Private Relay TUN/exit/ls.apple.com, ChatGPT PCC/MITM/oaistatic.com, and S
     let evRelayCN = ScenarioEvaluator.evaluate(.privateRelay, snapshot: relayCNExit, probesLoading: false)
     expect(evRelayCN.readiness != .ready && evRelayCN.steps[1].completed == false, "Private Relay must fail when Apple exit pep/gcc is CN")
 
+    // Overseas direct home broadband (JP, no proxy app) must pass Private Relay; CN direct must NEVER falsely say "仅开系统代理"
+    let relayOverseasDirect = makeSnapshot(
+        eligibility: usCloudElig,
+        probes: makeProbes(pepGcc: "JP", privateRelay: .ok(detail: "连通"), proxyMode: .directOrRouter)
+    )
+    expect(ScenarioEvaluator.evaluate(.privateRelay, snapshot: relayOverseasDirect, probesLoading: false).readiness == .ready, "Private Relay passes on overseas direct home broadband (JP)")
+
+    let directCNSnap = makeSnapshot(
+        region: .nativeOverseas(code: "LL/A"),
+        eligibility: usCloudElig,
+        probes: makeProbes(pepGcc: "CN", privateRelay: .ok(detail: "连通"), proxyMode: .directOrRouter)
+    )
+    let evRelayDirectCN = ScenarioEvaluator.evaluate(.privateRelay, snapshot: directCNSnap, probesLoading: false)
+    expect(evRelayDirectCN.steps[1].completed == false && !(evRelayDirectCN.steps[1].blockerReason?.contains("系统代理") ?? false), "CN direct Private Relay must not falsely say 系统代理: \(evRelayDirectCN.steps[1].blockerReason ?? "")")
+    let evGptDirectCN = ScenarioEvaluator.evaluate(.chatgptExtension, snapshot: directCNSnap, probesLoading: false)
+    expect(evGptDirectCN.steps[0].completed == false && !(evGptDirectCN.steps[0].blockerReason?.contains("系统代理") ?? false), "CN direct ChatGPT must not falsely say 系统代理: \(evGptDirectCN.steps[0].blockerReason ?? "")")
+
+    let relayTimeoutExit = makeSnapshot(
+        eligibility: usCloudElig,
+        probes: makeProbes(pepGcc: nil, privateRelay: .ok(detail: "连通"), proxyMode: .tunActive)
+    )
+    let evRelayTimeout = ScenarioEvaluator.evaluate(.privateRelay, snapshot: relayTimeoutExit, probesLoading: false)
+    expect(evRelayTimeout.steps[1].blockerReason?.contains("超时") == true && !(evRelayTimeout.steps[1].blockerReason?.contains("检测为 失败") ?? false), "Private Relay nil pepGcc blocker should say timeout, not 检测为 失败")
+
+    // Verify web docs/engine.js Private Relay advice matches Swift (ls.apple.com + TUN)
+    let rootArg2 = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : FileManager.default.currentDirectoryPath
+    let engineJS2 = try! String(contentsOfFile: rootArg2 + "/docs/engine.js", encoding: .utf8)
+    let ctx2 = JSContext()!
+    ctx2.evaluateScript(engineJS2)
+    let analyze2 = ctx2.objectForKeyedSubscript("MacOverseasEngine")!.objectForKeyedSubscript("analyzeSanitizedReport")!
+    let relayRes = analyze2.call(withArguments: ["- Probes: PrivateRelay=FAIL(连接失败)"])!
+    let relayFixes = ((relayRes.objectForKeyedSubscript("issues")?.toArray() as? [[String: Any]]) ?? []).compactMap { $0["fix"] as? String }.joined(separator: " ")
+    expect(relayFixes.contains("ls.apple.com") && relayFixes.contains("TUN"), "docs/engine.js Private Relay fix must mention ls.apple.com and TUN: \(relayFixes)")
+
     // Selecting Private Relay alone must include ls.apple.com in generated rules (Refs #29)
     for client in ProxyClientKind.allCases {
         let relayRules = ProxyRuleGenerator.generate(client: client, scenarios: [.privateRelay], proxyGroup: "US-Proxy")

@@ -427,6 +427,12 @@ def build_live_snapshot(
                 next_issues[num] = dict(prev_sig)
                 continue
 
+            delta_count = comments_count - prev_count
+            if delta_count <= 0 or len(raw_comments) < delta_count:
+                # More comments arrived than fetched (> keep_last) or unexpected count delta; never risk swallowing.
+                next_issues[num] = dict(prev_sig)
+                continue
+
             local_id = get_local_identity()
             last_comment_obj = raw_comments[-1] if raw_comments else None
             last_comment_id = last_comment_obj.get("id") if last_comment_obj else None
@@ -436,23 +442,13 @@ def build_live_snapshot(
                     last_ext_comment_id = rc.get("id")
                     break
 
-            prev_ext_id = prev_sig.get("last_external_comment_id")
             latest_is_internal = last_comment_obj is not None and is_internal_comment_author(
                 last_comment_obj, local_id, team_identities
             )
-            delta_count = comments_count - prev_count
-            if len(raw_comments) >= delta_count and delta_count > 0:
-                all_new_internal = all(
-                    is_internal_comment_author(rc, local_id, team_identities) for rc in raw_comments[-delta_count:]
-                )
-            else:
-                all_new_internal = False
-            no_new_external_comment = (
-                last_ext_comment_id is None
-                or (prev_ext_id is not None and last_ext_comment_id == prev_ext_id)
-                or all_new_internal
+            all_new_internal = all(
+                is_internal_comment_author(rc, local_id, team_identities) for rc in raw_comments[-delta_count:]
             )
-            if latest_is_internal and no_new_external_comment:
+            if latest_is_internal and all_new_internal:
                 sig = dict(prev_sig)
                 sig.update(
                     {
@@ -616,15 +612,20 @@ def run_check(repo: str, state_dir: Path, repo_dir: Path) -> int:
                     if prev_sig is not None and last_comment_obj is not None:
                         prev_title = prev_sig.get("title", "")
                         prev_body_hash = prev_sig.get("body_sha256")
-                        prev_ext_id = prev_sig.get("last_external_comment_id")
+                        prev_count = int(prev_sig.get("comments_count", 0))
+                        delta_count = comments_count - prev_count
                         title_unchanged = prev_title == title_str
                         body_unchanged = (prev_body_hash is None) or (prev_body_hash == body_hash)
                         latest_is_internal = is_internal_comment_author(last_comment_obj, local_id, team_identities)
-                        no_new_external_comment = (last_ext_comment_id is None) or (
-                            prev_ext_id is not None and last_ext_comment_id == prev_ext_id
-                        ) or (
-                            prev_ext_id is None and comments_count == int(prev_sig.get("comments_count", 0)) + 1
-                        )
+                        if delta_count == 0:
+                            no_new_external_comment = True
+                        elif 0 < delta_count <= len(raw_comments):
+                            no_new_external_comment = all(
+                                is_internal_comment_author(rc, local_id, team_identities)
+                                for rc in raw_comments[-delta_count:]
+                            )
+                        else:
+                            no_new_external_comment = False
                         if title_unchanged and body_unchanged and latest_is_internal and no_new_external_comment:
                             skipped_self_updates.append(
                                 {
@@ -904,15 +905,19 @@ def run_ack(repo: str, state_dir: Path, refresh: bool, expected_id: str, repo_di
             )
             return 2
 
+        refresh_fallback_error: str | None = None
         if refresh:
-            snapshot = build_live_snapshot(
-                repo,
-                state_dir,
-                snapshot_id=actual_id or uuid.uuid4().hex[:12],
-                repo_dir=repo_dir,
-                base_snapshot=snapshot,
-            )
-            save_json(snapshot_path, snapshot)
+            try:
+                snapshot = build_live_snapshot(
+                    repo,
+                    state_dir,
+                    snapshot_id=actual_id or uuid.uuid4().hex[:12],
+                    repo_dir=repo_dir,
+                    base_snapshot=snapshot,
+                )
+                save_json(snapshot_path, snapshot)
+            except Exception as exc:
+                refresh_fallback_error = str(exc)
 
         cursor = {
             "repo": snapshot.get("repo", repo),
@@ -924,19 +929,23 @@ def run_ack(repo: str, state_dir: Path, refresh: bool, expected_id: str, repo_di
             "manual_inbox_sha256": snapshot.get("manual_inbox_sha256", ""),
         }
         save_json(cursor_path, cursor)
-        write_heartbeat(state_dir, "ack", ok=True, detail={"snapshot_id": cursor["last_snapshot_id"], "refreshed": refresh})
-        print(
-            json.dumps(
-                {
-                    "ok": True,
-                    "cursor_path": str(cursor_path),
-                    "snapshot_id": cursor["last_snapshot_id"],
-                    "refreshed": refresh,
-                    "acked_at": cursor["last_acked_at"],
-                },
-                ensure_ascii=False,
-            )
-        )
+        hb_detail: dict[str, Any] = {
+            "snapshot_id": cursor["last_snapshot_id"],
+            "refreshed": refresh and refresh_fallback_error is None,
+        }
+        if refresh_fallback_error:
+            hb_detail["refresh_fallback_error"] = refresh_fallback_error[:240]
+        write_heartbeat(state_dir, "ack", ok=True, detail=hb_detail)
+        ack_out: dict[str, Any] = {
+            "ok": True,
+            "cursor_path": str(cursor_path),
+            "snapshot_id": cursor["last_snapshot_id"],
+            "refreshed": refresh and refresh_fallback_error is None,
+            "acked_at": cursor["last_acked_at"],
+        }
+        if refresh_fallback_error:
+            ack_out["refresh_fallback_error"] = refresh_fallback_error
+        print(json.dumps(ack_out, ensure_ascii=False))
         return 0
 
 

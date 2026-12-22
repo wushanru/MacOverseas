@@ -2,34 +2,35 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased] - 2026-12-21
+## [1.3.4] - 2026-12-21
 
 ### 更新内容
-- **记录测试与 CI 错题本条目 `L-009`（Loop 3 每日巡检复盘）**：沉淀单测入口显式锁定确定性基线语言（不依赖宿主机 `Locale.preferredLanguages`）及 GitHub Actions Runner 须匹配 macOS 26 Liquid Glass SDK 的防线。
-- **补齐 iCloud+ 私密代理（Private Relay）分流规则与诊断校验（Refs #29）**：
-  - 在 `rules.json` 的 `apple_geo`（`DOMAIN-SUFFIX,ls.apple.com`）补入 `private_relay` 场景，解决只勾选「iCloud+ 私密代理」导出规则时缺失 `ls.apple.com` 的问题；
-  - `ScenarioEvaluator.evaluatePrivateRelay` 新增代理 **TUN / 增强模式**（`isDaemonTrafficRouted`）与 **Apple 出口非 `CN`**（`pep/gcc`）校验，避免仅开 HTTP 系统代理或 `ls.apple.com` 走国内直连时误判为绿灯。
-- **补齐 ChatGPT 扩展的 Apple Relay（PCC）与 MITM 校验及登录静态域名规则（Refs #27, #22）**：
-  - `ScenarioEvaluator.evaluateChatGPTExtension` 纳入 `pccRelay`（`apple-relay.*`）连通性与 `appleMITMDetected` 检查，并在 `LaunchpadState.nextAction` 对 `gpt.step1` 透出 Apple MITM 告警，减少「体检全绿但 Siri 报 ChatGPT 不可用」的误报；
+- **补齐 iCloud+ 私密代理（Private Relay）分流规则、体检判定与文案对齐（Refs #29）**：
+  - 在 `rules.json` 的 `apple_geo`（`DOMAIN-SUFFIX,ls.apple.com`）补入 `private_relay` 场景，单选「iCloud+ 私密代理」导出规则不再缺失 `ls.apple.com`；
+  - `ScenarioEvaluator.evaluatePrivateRelay` 新增代理 **TUN / 增强模式**（`isDaemonTrafficRouted`）与 **Apple 出口非 `CN`**（`pep/gcc`）校验，并按代理模式区分直连/旁路由与「仅开系统代理」文案、区分出口探测超时文案，同步对齐网页诊断器（`docs/engine.js`）提示；已开 TUN 但出口为 `CN` 时精准指向置顶 `ls.apple.com`。
+- **补齐 ChatGPT 扩展的 Apple Relay（PCC）与 MITM 校验、对症提示及登录静态域名规则（Refs #27, #22）**：
+  - `ScenarioEvaluator.evaluateChatGPTExtension` 纳入 `pccRelay`（`apple-relay.*`）连通性与 `appleMITMDetected` 检查，并在 `LaunchpadState.nextAction` 对 `gpt.step1` 精准区分 Apple MITM 与「OpenAI 已通但 `apple-relay` 不通」场景；修正直连国内/旁路由误报「仅开系统代理」的文案，并将第 2 步提示精简为优先建议登录 ChatGPT 账号；
   - 在 `rules.json` 的 `chatgpt_extension` 补入 `DOMAIN-SUFFIX,oaistatic.com`，覆盖系统设置 ChatGPT OAuth 登录弹窗所需静态资源域名。
 - **为中/日/英三语 AI 代理配置提示词增加 Mac 版小火箭（Shadowrocket）沙盒护栏（Refs #25）**：
   - 在 `aiProxyAutoConfigPrompt`、`aiDoItAllPrompt`、`buildAIHandoff` 与 `buildCompactAIHandoff` 中明确提示 Mac 版 Shadowrocket 属 iOS 沙盒 App，禁止本机 AI 在终端反复搜改其沙盒容器配置白烧额度，改为输出干净规则由用户在小火箭界面导入并核对 `[General]` 的 `bypass-system` / `skip-proxy`。
-- **修复 Loop 1 `fetch_github_delta.py ack --refresh` 吞并发新 Issue / 新外部评论的缺陷（Refs #27 漏回根因）**：
-  - 将 `build_live_snapshot` 改为安全合并刷新：严禁将 `check` 与 `ack` 窗口期新创建的外部 Issue/PR 或新增外部评论/编辑写入 `github-cursor.json`，仅在标题正文未变且纯内部维护者自回复时刷新既有 Issue 计数器。
+- **加固 Loop 1 巡检增量游标并合并 `L-009` 错题本（PR #31）**：
+  - 重构 `Tools/loop/fetch_github_delta.py` 的 `build_live_snapshot` / `run_ack` 与 `run_check` 跳过逻辑：严禁将并发窗口新创建的 Issue/PR、新增外部评论、或一次新增超 10 条截断的评论吞进 `github-cursor.json`；修正仅改标签无新评论时的重复上报，并为 `ack --refresh` 增加 GitHub API 瞬时报错优雅回退；
+  - 合并 PR #31 在 `.agent/LESSONS.md` 新增的 `L-009`（单测显式锁定语言 + GitHub Actions `macos-26` SDK 护栏）。
+- **正式发布 `v1.3.4`（build 12）**：升级 `Info.plist` 与 `Sources/NetworkProber.swift` 至 `1.3.4`（build `12`），重渲中/日/英三语 `v1.3.4` 下载按钮图（`assets/btn-download{,-ja,-en}.png`）并同步三语 `README` 下载直链与校验命令。
 
 ### 修改内容
-- `.agent/LESSONS.md`：新增 `L-009`（`ci-and-tests`，`["2026-12-21"]`，1/3）。
-- `rules.json`、`Sources/GeneratedRules.swift`、`docs/rules.generated.js`：补入 `private_relay` 对 `ls.apple.com` 的覆盖及 `chatgpt_extension` 的 `oaistatic.com` 并运行 `Tools/sync-rules.py` 同步 SSOT。
-- `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`：强化 `evaluatePrivateRelay` 与 `evaluateChatGPTExtension` 网络体检判定、`gpt.step1` MITM 提示，以及三语 AI 提示词 Shadowrocket 沙盒护栏。
-- `Tools/loop/fetch_github_delta.py`（`HIGH-RISK`）：重构 `build_live_snapshot` / `run_ack` 为安全 merge-refresh 防并发吞单。
-- `Tests/main.swift`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：补齐第 27 组 CompanionCore/Swift↔JS 回归单测与 Launchpad 三语 Shadowrocket/MITM/pendingProxyScenarios 回归断言。
-- `CHANGELOG.md`：记录本轮社区问题修复、错题本条目与验证方式。
+- `.agent/LESSONS.md`：合入 PR #31 新增的 `L-009`（`ci-and-tests`，`["2026-12-21"]`，1/3）。
+- `rules.json`、`Sources/GeneratedRules.swift`、`docs/rules.generated.js`、`docs/engine.js`：补入 `private_relay` 对 `ls.apple.com` 的覆盖与 `chatgpt_extension` 的 `oaistatic.com`，同步 SSOT 与网页诊断器 Private Relay 修复建议。
+- `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`：强化 `evaluatePrivateRelay` 与 `evaluateChatGPTExtension` 体检、按代理模式/卡点精准输出中/日/英三语提示、精简「重新检测」按钮，并补充三语 Shadowrocket 沙盒护栏。
+- `Tools/loop/fetch_github_delta.py`（`HIGH-RISK`）：安全 merge-refresh、超 10 条并发评论防吞单、仅改标签防重报与 `ack --refresh` 报错降级。
+- `Tests/main.swift`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：补齐第 27 组 CompanionCore/Swift↔JS/Web 诊断器回归单测（含海外家宽直连 `JP`、直连 `CN` 防误报、超时文案）与 Launchpad 三语 Shadowrocket/MITM/PCC/`ls.apple.com` 对症回归断言。
+- `Info.plist`、`Sources/NetworkProber.swift`、`assets/btn-download{,-ja,-en}.png`、`README.md`、`README.ja.md`、`README.en.md`、`CHANGELOG.md`：升版至 `1.3.4`（build `12`）、重渲三语按钮图并同步发版文档。
 
 ### 原因与踩坑
-- 复盘近期 Open Issues（#22、#25、#27、#29）定位出 4 处真实根因：① `rules.json` 单选 Private Relay 漏带 `ls.apple.com` 且 `evaluatePrivateRelay` 未校验 TUN 与出口国；② `evaluateChatGPTExtension` 未校验匿名/中继 ChatGPT 依赖的 `apple-relay` 与 MITM 且规则漏了 `oaistatic.com`；③ AI 自动配代理提示词直接点名让 AI 查改 Shadowrocket 配置文件导致在 Mac iOS 沙盒里原地空转烧额度；④ `fetch_github_delta.py ack --refresh` 全量拉取实时 Open Issues 覆写 cursor 导致并发窗口新开的 #27 被直接吞掉；同时沉淀昨日 CI 两次失败教训为 `L-009`。
+- 复盘社区 Open Issues（#22、#25、#27、#29）与 Opus 联合架构复核共定位出 7 处细节问题：Private Relay 缺 `ls.apple.com` 且未检 TUN/出口、ChatGPT 扩展未检 `apple-relay`/MITM 且缺 `oaistatic.com`、直连国内/旁路由误报「仅开系统代理」与超时拼接「检测为 失败」、AI 提示词引导搜改 Mac 小火箭沙盒容器白烧额度，以及 `fetch_github_delta.py` 并发窗口吞单与 >10 条评论截断边界；本轮全部根治并固化为回归单测。
 
 ### 验证方式
-- 运行 `python3 Tools/sync-rules.py`、`python3 -m py_compile Tools/sync-rules.py Tools/loop/*.py`、`node --check docs/rules.generated.js docs/engine.js docs/app.js`、隔离沙盒 7/7 `fetch_github_delta.py` 并发吞单回归测试、`bash build.sh /tmp/MacOverseas-verify.app`（27/27 CompanionCore & Swift↔JS + 10/10 QwenBridge + 全量 Launchpad 三语 UI 单测 + Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci` 全量绿灯。
+- 运行 `python3 Tools/sync-rules.py`、`swift Tools/make-download-btn.swift`、`python3 -m py_compile Tools/sync-rules.py Tools/loop/*.py`、`node --check docs/rules.generated.js docs/engine.js docs/app.js`、隔离沙盒 `fetch_github_delta.py` 并发吞单/超 10 条评论/仅改标签/API 抖动回退全套回归测试、`bash build.sh /tmp/MacOverseas-v1.3.4-verify.app`、`bash Tools/package.sh /tmp/MacOverseas-v1.3.4-release` 与 `python3 Tools/loop/audit_repo.py --ci` 全量绿灯。
 
 ---
 

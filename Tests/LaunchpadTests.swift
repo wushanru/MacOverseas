@@ -33,7 +33,10 @@ import QuartzCore
             let qqImg = FeedbackAssetLoader.qrImage(named: "qr-qq-channel", ext: "png")
             let wxImg = FeedbackAssetLoader.qrImage(named: "qr-wechat-mp", ext: "jpg")
             let bridgeIcon = FeedbackAssetLoader.bundledImage(named: "icon-multi-ai-bridge", ext: "png")
-            precondition(qqImg != nil && wxImg != nil && bridgeIcon != nil, "bundled QR & multi-AI bridge icon assets must load")
+            let authorAvatar = FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg")
+            let socialIcons = ["icon-social-wechat", "icon-social-bilibili", "icon-social-x", "icon-social-qq"]
+                .compactMap { FeedbackAssetLoader.bundledImage(named: $0, ext: "png") }
+            precondition(qqImg != nil && wxImg != nil && bridgeIcon != nil && authorAvatar != nil && socialIcons.count == 4, "bundled QR, multi-AI bridge, author avatar & social dock assets must load")
             let qqCI = CIImage(contentsOf: resDir.appendingPathComponent("qr-qq-channel.png"))!
             let wxCI = CIImage(contentsOf: resDir.appendingPathComponent("qr-wechat-mp.jpg"))!
             let qqDecoded = (qrDetector.features(in: qqCI) as? [CIQRCodeFeature])?.compactMap(\.messageString) ?? []
@@ -2167,6 +2170,29 @@ import QuartzCore
 
             app.updater.setTestState(.upToDate(currentVersion: appVersionString, checkedAt: Date()))
             click(lang == .zhHans ? "好的" : "OK")
+
+            // 4) Upgraded About modal (Touyin B1 author/social dock + project homepage/website/studio rows) zero truncation & copy actions
+            app.showAbout()
+            guard let aboutBody = app.overlay?.body else { fatalError("expected upgraded About modal in \(lang)") }
+            aboutBody.layoutSubtreeIfNeeded()
+            let dockBtns = collectSubviews(of: AboutSocialDockButton.self, inside: aboutBody)
+            let linkRows = collectSubviews(of: AboutLinkRowButton.self, inside: aboutBody)
+            precondition(dockBtns.count == 4 && linkRows.count == 5, "About modal must render 4 social dock buttons and 5 project/website rows in \(lang)")
+            assertNoModalButtonTruncation(lang, "about")
+            for dock in dockBtns {
+                precondition(dock.dockSubDisplayWidth + 1 >= dock.dockSubNeededWidth, "About social dock subtitle truncated in \(lang): \(dock.dockSubNeededWidth)px > \(dock.dockSubDisplayWidth)px")
+            }
+            for row in linkRows {
+                precondition(row.titleDisplayWidth >= row.titleNeededWidth, "About link row title truncated in \(lang): '\(row.rowTitle)' needs \(row.titleNeededWidth)px > \(row.titleDisplayWidth)px")
+                precondition(row.metaDisplayWidth >= row.metaNeededWidth, "About link row meta truncated in \(lang): '\(row.rowMeta)' needs \(row.metaNeededWidth)px > \(row.metaDisplayWidth)px")
+            }
+            dockBtns[0].performClick(nil)
+            precondition(board.string(forType: .string) == LocalSystemInspector.authorWechatAccount, "About WeChat dock must copy 小宇黑科技")
+            dockBtns[3].performClick(nil)
+            precondition(board.string(forType: .string) == LocalSystemInspector.authorQQNumber, "About QQ dock must copy 1362771823")
+            linkRows[4].performClick(nil)
+            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email row must copy hi@yushu.ing")
+            click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
         }
         app.setLanguagePreference(.zhHans)
 

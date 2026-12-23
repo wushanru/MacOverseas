@@ -5,6 +5,9 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **升级「关于软件与作者」为投音同款双栏原生液态玻璃弹窗（中/日/英三语 + 实机深浅色适配）**：
+  - 左侧新增作者名片与 4 列 Apple Dock 社交入口（圆形头像 `author-avatar.jpg`、「小宇 · 宇数工作室」简介，以及一键复制公众号 `小宇黑科技`、直达 B 站主页 `UID 82363089`、直达 X `@xiaoyuboi` 与一键复制 QQ 号 `1362771823`）；
+  - 右侧新增「项目主页与网站」分组快捷入口：**项目网站**（`yushu-ing.github.io/MacOverseas` 网页指南）、**项目主页**（`github.com/yushu-ing/MacOverseas`）、**工作室官网**（`yushu.ing`）、**检查新版本**（直通 `⌘U` 自动更新弹窗）与 **反馈邮箱**（一键复制 `hi@yushu.ing`），底部保留 `enableMacosAI` / `MacGPS` 开源致谢、`© 2026 宇数工作室 · 济南宇数文化传播有限公司` 与 Star 鼓励入口。
 - **新增参考 Magpie（`yetone/magpie`）工程实践的应用内自动更新功能（纯 Swift/AppKit 零三方依赖、中/日/英三语液态玻璃弹窗）**：
   - **多通道新版本探测与强校验下载**：优先请求 `api.github.com/repos/yushu-ing/MacOverseas/releases/latest`（直接获取 GitHub 原生 `sha256` 资产摘要与 API 资产通道），限流时自动降级 `github.com/.../releases/latest` 重定向 + `SHA256.txt`；下载支持 HTTP `Range` 断点续传、30s 空闲卡死熔断重试、429/5xx 自动切换 `api.github.com` 资产通道，以及可选用户自备 `https://` 镜像加速前缀（零硬编码第三方镜像，仍严格按 GitHub 官方 SHA-256 校验，仅镜像探测无 GitHub 官方哈希时拒绝盲装）；
   - **Magpie 级 macOS 原子替换、安全校验与防失联重启**：解压后即刻重命名为无 `.app` 后缀的 `payload` 并通知 `lsregister -u` 防 Spotlight 幽灵残留（规避 Magpie #3965）；安装前强校验 `CFBundleIdentifier`、版本、`MacLocationHelper`/`MacQwenBridgeHelper` 存在性、`codesign --verify --deep --strict --all-architectures` 及 `TeamIdentifier` 防降级，通过后再清 `com.apple.quarantine`；采用 APFS/HFS+ `renamex_np(RENAME_SWAP)` 单系统调用原子互换，旧包暂存同卷 `.macoverseas-old/<slot>` 防 macOS 13+ `syspolicyd` 杀子进程（规避 Magpie #2362/#4983/#8280），下次启动由 `lsof` 确认无进程占用后自动清理；目录无写权限时优雅回退 `osascript` 管理员授权并带失败回滚，运行在只读 DMG 或 `AppTranslocation` 时清晰提示先拖入「应用程序」；通过 `posix_spawn(POSIX_SPAWN_SETSID)` + 管道握手确认独立会话重启脚本就绪后再退出，内置 `open -n` 多轮退避重试与直启回退；
@@ -23,6 +26,9 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 等长微调 `Sources/LaunchpadLogic.swift` 中 `maps.step2` 的高德缓存提示短句（中/日/英三语），补充点明重启后代理晚启动也会触发残留高德缓存、开好 TUN 点下方免密码重置即可（不增控件、不增高）。
 
 ### 修改内容
+- `Resources/author-avatar.jpg`、`Resources/icon-social-{wechat,bilibili,x,qq}.png`（新增）及 `build.sh`：内置作者头像与 4 枚社交圆角图标资源并随应用打包。
+- `Sources/CompanionCore.swift`、`Sources/LaunchpadViews.swift`、`Sources/main.swift`：补充工作室与作者链接常量，新增 `AboutSocialDockButton` 与 `AboutLinkRowButton` 原生交互组件，升级 `showAbout()` 为 `584×368` 双栏液态玻璃关于弹窗并将「更多」菜单项更新为「关于软件与作者」。
+- `Tests/LaunchpadTests.swift`：新增 5 份新打包资源加载校验、中/日/英三语关于弹窗 `fittingSize` 零截断断言及公众号/QQ/邮箱一键复制回归单测。
 - `Sources/AppUpdater.swift`（新增，`HIGH-RISK`）：实现 SemVer 比较、`https://` 镜像校验、GitHub Releases API/重定向/SHA256.txt 多路探测、断点续传与 30s 断流重试下载器、无 `.app` 暂存与全架构验签、`renamex_np(RENAME_SWAP)` 原子替换与管理员提权回退、`.macoverseas-old` 退休清理、`POSIX_SPAWN_SETSID` 独立会话重启器及状态机协调器。
 - `Sources/main.swift`：接入启动 5 秒静默检查、退出静默安装、状态行防重叠更新胶囊、菜单栏与「更多」菜单 `⌘U` 检查更新入口，以及中/日/英三语液态玻璃更新与镜像配置弹窗。
 - `build.sh`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：将 `Sources/AppUpdater.swift` 纳入编译链，补齐 SemVer/镜像/JSON/SHA-256、真实临时签名包 `renamex_np` 原子互换与安全拒装回归，及三语头部防重叠/弹窗按钮零截断单测。

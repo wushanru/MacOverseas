@@ -772,7 +772,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         updateMenuItem.isEnabled = !busyOperation && !updater.isBusyInstalling
         menu.addItem(updateMenuItem)
-        menu.addItem(MenuClosureItem(L("关于与开源致谢", ja: "このアプリと謝辞", en: "About & Open-Source Credits")) { [weak self] in self?.showAbout() })
+        menu.addItem(MenuClosureItem(L("关于软件与作者", ja: "このアプリと作者", en: "About & Author")) { [weak self] in self?.showAbout() })
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.minY), in: sender)
     }
 
@@ -4197,22 +4197,284 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    private func showAbout() {
-        guard !busyOperation else { NSSound.beep(); return }
-        showNotice(
-            title: L("Mac解锁助手 v\(appVersionString)", ja: "MacOverseas v\(appVersionString)", en: "MacOverseas v\(appVersionString)"),
-            details: L(
-                "原生 macOS 跨区 Apple 生态体检与解锁启动台（GPL-3.0 开源）。内置跨区定位/国家码引擎（与 MacGPS 互通）及开源区码解锁组件 enableMacosAI（Author: SkyBlue997, Apache-2.0）。",
-                ja: "Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー（GPL-3.0）。内蔵ロケーション／国コード制御エンジン（MacGPS 互換）および OSS の enableMacosAI（Author: SkyBlue997, Apache-2.0）を搭載。",
-                en: "Native macOS cross-region Apple ecosystem diagnostics & unlock launcher (GPL-3.0). Includes built-in location/country-code engine (compatible with MacGPS) and open-source enableMacosAI (Author: SkyBlue997, Apache-2.0)."
+    func showAbout() {
+        guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
+        let modalW: CGFloat = 584
+        let modalH: CGFloat = 368
+        let body = presentPopover(width: modalW, height: modalH)
+
+        // Top App Identity Strip
+        let appIconView = NSImageView()
+        let appImg: NSImage? = {
+            if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+               let loaded = NSImage(contentsOf: iconURL) {
+                return loaded
+            }
+            let cwdIcon = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("AppIcon.icns")
+            if let loaded = NSImage(contentsOf: cwdIcon) {
+                return loaded
+            }
+            if let appIcon = NSApp.applicationIconImage, appIcon.isValid {
+                return appIcon
+            }
+            return NSImage(systemSymbolName: "globe.asia.australia.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 30, weight: .medium))
+        }()
+        appIconView.image = appImg
+        appIconView.imageScaling = .scaleProportionallyUpOrDown
+        body.place(appIconView, 20, 14, 38, 38)
+
+        let appName = L("Mac解锁助手", ja: "MacOverseas", en: "MacOverseas")
+        let titleField = body.addText(appName, 66, 12, 180, 22, size: 17, weight: .bold, alignment: .left)
+        let titleW = ceil((appName as NSString).size(withAttributes: [.font: titleField.font!]).width)
+        titleField.frame = NSRect(x: 66, y: 12, width: titleW + 4, height: 22)
+
+        let verText = "v\(updater.currentVersion)"
+        let verPill = GlassBadgePill(text: verText, tint: .controlAccentColor, fontSize: 10)
+        let verW = max(48, ceil(verPill.fittingSize.width) + 4)
+        body.place(verPill, 66 + titleW + 10, 13, verW, 20)
+
+        body.addText(
+            L(
+                "原生 macOS 跨区 Apple 生态体检与解锁启动台 · GPL-3.0 免费开源",
+                ja: "macOS ネイティブ海外機能診断＆解除ランチャー · GPL-3.0 無料公開",
+                en: "Native macOS Apple Ecosystem Unlock Launchpad · GPL-3.0 Open Source"
             ),
-            glyph: "globe.asia.australia.fill",
-            tint: .controlAccentColor,
-            primaryTitle: L("给作者点 Star", ja: "GitHub で Star", en: "Star on GitHub"),
-            primaryAction: { [weak self] in self?.openGitHubStarPage() },
-            secondaryTitle: L("关闭", ja: "閉じる", en: "Close"),
-            secondaryAction: { [weak self] in self?.dismissOverlay() }
+            66, 36, modalW - 104, 17,
+            size: 11.5, secondary: true, alignment: .left
         )
+
+        // Left Card: Author Profile + 4-Column Apple Dock Social Bar (Touyin B1 style)
+        let leftW: CGFloat = 264
+        let cardH: CGFloat = 252
+        let authorCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
+        body.place(authorCard, 20, 62, leftW, cardH)
+
+        let avatarSide: CGFloat = 54
+        let avatarWrap = NSView()
+        avatarWrap.wantsLayer = true
+        avatarWrap.layer?.cornerRadius = avatarSide / 2
+        avatarWrap.layer?.masksToBounds = true
+        avatarWrap.layer?.borderWidth = 1.0
+        avatarWrap.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.14).cgColor
+        let avatarView = NSImageView(frame: NSRect(x: 0, y: 0, width: avatarSide, height: avatarSide))
+        if let avatarImg = FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg") {
+            avatarView.image = avatarImg
+            avatarView.imageScaling = .scaleProportionallyUpOrDown
+        } else {
+            avatarView.image = NSImage(systemSymbolName: "person.crop.circle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 36, weight: .regular))
+            avatarView.contentTintColor = .secondaryLabelColor
+        }
+        avatarWrap.addSubview(avatarView)
+        authorCard.place(avatarWrap, ((leftW - avatarSide) / 2).rounded(), 14, avatarSide, avatarSide)
+
+        authorCard.addText(
+            L("小宇 · 宇数工作室", ja: "小宇 · Yushu Studio", en: "Xiaoyu · Yushu Studio"),
+            12, 74, leftW - 24, 20,
+            size: 14, weight: .bold
+        )
+        authorCard.addText(
+            L(
+                "一名喜欢捣鼓 AI、黑科技的 UP 主。\n在做内容也在做产品，希望能对你有帮助。",
+                ja: "AI・黒科技を発信するクリエイター。\n動画制作と製品開発の両方を届けています。",
+                en: "Creator & indie maker exploring AI & tech.\nMaking videos and tools that help."
+            ),
+            12, 97, leftW - 24, 34,
+            size: 11, secondary: true
+        )
+
+        let sep = NSView()
+        sep.wantsLayer = true
+        sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.55).cgColor
+        authorCard.place(sep, 16, 138, leftW - 32, 0.5)
+
+        let dockW: CGFloat = 62
+        let dockH: CGFloat = 78
+        let dockGap: CGFloat = 2
+        let dockStartX: CGFloat = 5
+        let dockY: CGFloat = 148
+        let copiedShort = L("已复制 ✓", ja: "コピー ✓", en: "Copied ✓")
+
+        let wechatDock = AboutSocialDockButton(
+            title: L("公众号", ja: "WeChat", en: "WeChat"),
+            subtitle: LocalSystemInspector.authorWechatAccount,
+            image: FeedbackAssetLoader.bundledImage(named: "icon-social-wechat", ext: "png"),
+            fallbackSymbol: "message.fill",
+            toolTip: L("点击复制微信公众号：\(LocalSystemInspector.authorWechatAccount)", ja: "クリックして WeChat 公式名をコピー：\(LocalSystemInspector.authorWechatAccount)", en: "Click to copy WeChat Official Account: \(LocalSystemInspector.authorWechatAccount)")
+        ) { [weak self] btn in
+            guard let self else { return }
+            if self.copyToPasteboard(LocalSystemInspector.authorWechatAccount) {
+                btn.flashCopied(copiedShort)
+                FloatingPasteHUD.shared.show(
+                    message: L("已复制公众号「\(LocalSystemInspector.authorWechatAccount)」，去微信搜一搜关注", ja: "WeChat 公式「\(LocalSystemInspector.authorWechatAccount)」をコピーしました", en: "Copied WeChat Official Account: \(LocalSystemInspector.authorWechatAccount)"),
+                    symbol: "checkmark.circle.fill",
+                    tint: .systemGreen
+                )
+            }
+        }
+        authorCard.place(wechatDock, dockStartX, dockY, dockW, dockH)
+
+        let biliDock = AboutSocialDockButton(
+            title: L("B 站", ja: "Bilibili", en: "Bilibili"),
+            subtitle: L("关注 ↗", ja: "開く ↗", en: "Follow ↗"),
+            image: FeedbackAssetLoader.bundledImage(named: "icon-social-bilibili", ext: "png"),
+            fallbackSymbol: "play.tv.fill",
+            toolTip: L("打开小宇 B 站主页（UID: 82363089）", ja: "小宇の Bilibili チャンネルを開く", en: "Open Xiaoyu's Bilibili channel")
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.authorBilibiliURL)
+        }
+        authorCard.place(biliDock, dockStartX + (dockW + dockGap) * 1, dockY, dockW, dockH)
+
+        let xDock = AboutSocialDockButton(
+            title: "X",
+            subtitle: LocalSystemInspector.feedbackXHandle,
+            image: FeedbackAssetLoader.bundledImage(named: "icon-social-x", ext: "png"),
+            fallbackSymbol: "at",
+            plateStyle: .darkRing,
+            toolTip: L("打开小宇 X 主页（\(LocalSystemInspector.feedbackXHandle)）", ja: "X プロフィール（\(LocalSystemInspector.feedbackXHandle)）を開く", en: "Open X profile (\(LocalSystemInspector.feedbackXHandle))")
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.feedbackXProfileURL)
+        }
+        authorCard.place(xDock, dockStartX + (dockW + dockGap) * 2, dockY, dockW, dockH)
+
+        let qqDock = AboutSocialDockButton(
+            title: "QQ",
+            subtitle: L("点击复制", ja: "コピー", en: "Copy ID"),
+            image: FeedbackAssetLoader.bundledImage(named: "icon-social-qq", ext: "png"),
+            fallbackSymbol: "person.2.fill",
+            plateStyle: .whiteSquircle,
+            toolTip: L("点击复制小宇 QQ 号：\(LocalSystemInspector.authorQQNumber)", ja: "クリックして QQ 番号をコピー：\(LocalSystemInspector.authorQQNumber)", en: "Click to copy QQ ID: \(LocalSystemInspector.authorQQNumber)")
+        ) { [weak self] btn in
+            guard let self else { return }
+            if self.copyToPasteboard(LocalSystemInspector.authorQQNumber) {
+                btn.flashCopied(copiedShort)
+                FloatingPasteHUD.shared.show(
+                    message: L("已复制 QQ 号：\(LocalSystemInspector.authorQQNumber)", ja: "QQ 番号をコピーしました：\(LocalSystemInspector.authorQQNumber)", en: "Copied QQ ID: \(LocalSystemInspector.authorQQNumber)"),
+                    symbol: "doc.on.clipboard.fill",
+                    tint: .systemBlue
+                )
+            }
+        }
+        authorCard.place(qqDock, dockStartX + (dockW + dockGap) * 3, dockY, dockW, dockH)
+
+        authorCard.addText(
+            L("济南宇数文化传播有限公司 · yushu.ing", ja: "Yushu Studio · yushu.ing", en: "Yushu Studio · yushu.ing"),
+            12, 231, leftW - 24, 15,
+            size: 10, secondary: true
+        )
+
+        // Right Card: Project Homepage, Website, Studio Site, Updates & Contact
+        let rightW: CGFloat = 270
+        let linksCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
+        body.place(linksCard, 294, 62, rightW, cardH)
+
+        linksCard.addText(
+            L("项目主页与网站", ja: "プロジェクト・公式サイト", en: "Project & Websites"),
+            14, 11, rightW - 28, 16,
+            size: 11, weight: .semibold, secondary: true, alignment: .left
+        )
+
+        let rowW: CGFloat = rightW - 20
+        let rowH: CGFloat = 38
+        let rowGap: CGFloat = 4
+        var rowY: CGFloat = 32
+
+        let webSiteRow = AboutLinkRowButton(
+            title: L("项目网站", ja: "Web ガイド", en: "Web Guide"),
+            meta: "yushu-ing.github.io ↗",
+            symbol: "globe",
+            symbolTint: .systemBlue,
+            toolTip: LocalSystemInspector.localizedWebGuideURL
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.localizedWebGuideURL)
+        }
+        linksCard.place(webSiteRow, 10, rowY, rowW, rowH)
+        rowY += rowH + rowGap
+
+        let repoRow = AboutLinkRowButton(
+            title: L("项目主页", ja: "GitHub", en: "GitHub Repo"),
+            meta: "MacOverseas ↗",
+            symbol: "chevron.left.forwardslash.chevron.right",
+            symbolTint: .labelColor,
+            toolTip: LocalSystemInspector.projectHomeURL
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.projectHomeURL)
+        }
+        linksCard.place(repoRow, 10, rowY, rowW, rowH)
+        rowY += rowH + rowGap
+
+        let studioRow = AboutLinkRowButton(
+            title: L("工作室官网", ja: "スタジオ", en: "Studio Site"),
+            meta: "yushu.ing ↗",
+            symbol: "building.2.fill",
+            symbolTint: .systemIndigo,
+            toolTip: LocalSystemInspector.studioWebsiteURL
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.studioWebsiteURL)
+        }
+        linksCard.place(studioRow, 10, rowY, rowW, rowH)
+        rowY += rowH + rowGap
+
+        let updateMeta: String = {
+            if let newVer = updater.headerPillVersion {
+                return L("新版本 v\(newVer)", ja: "新着 v\(newVer)", en: "New v\(newVer)")
+            }
+            return L("v\(updater.currentVersion) · 检查", ja: "v\(updater.currentVersion) · 確認", en: "v\(updater.currentVersion) · Check")
+        }()
+        let updateRow = AboutLinkRowButton(
+            title: L("检查新版本", ja: "更新確認", en: "Updates"),
+            meta: updateMeta,
+            symbol: "arrow.down.circle.fill",
+            symbolTint: .systemGreen,
+            toolTip: L("检查 GitHub Releases 最新版本 (⌘U)", ja: "GitHub Releases の最新版を確認 (⌘U)", en: "Check GitHub Releases for updates (⌘U)")
+        ) { [weak self] _ in
+            guard let self else { return }
+            let shouldCheck: Bool
+            switch self.updater.state {
+            case .available, .readyToInstall, .downloading, .installing: shouldCheck = false
+            default: shouldCheck = true
+            }
+            self.openUpdateModal(triggerCheck: shouldCheck)
+        }
+        linksCard.place(updateRow, 10, rowY, rowW, rowH)
+        rowY += rowH + rowGap
+
+        let emailRow = AboutLinkRowButton(
+            title: L("反馈邮箱", ja: "メール", en: "Email"),
+            meta: LocalSystemInspector.authorFeedbackEmail,
+            symbol: "envelope.fill",
+            symbolTint: .systemOrange,
+            toolTip: L("点击复制联系邮箱：\(LocalSystemInspector.authorFeedbackEmail)", ja: "クリックしてメールアドレスをコピー：\(LocalSystemInspector.authorFeedbackEmail)", en: "Click to copy email: \(LocalSystemInspector.authorFeedbackEmail)")
+        ) { [weak self] row in
+            guard let self else { return }
+            if self.copyToPasteboard(LocalSystemInspector.authorFeedbackEmail) {
+                row.flashMeta(copiedShort)
+                FloatingPasteHUD.shared.show(
+                    message: L("已复制反馈邮箱：\(LocalSystemInspector.authorFeedbackEmail)", ja: "メールアドレスをコピーしました：\(LocalSystemInspector.authorFeedbackEmail)", en: "Copied email: \(LocalSystemInspector.authorFeedbackEmail)"),
+                    symbol: "envelope.badge.fill",
+                    tint: .systemGreen
+                )
+            }
+        }
+        linksCard.place(emailRow, 10, rowY, rowW, rowH)
+
+        // Bottom Open-Source Credits & Star CTA Strip
+        body.addText(
+            L(
+                "开源致谢：enableMacosAI (SkyBlue997, Apache-2.0) · 配套 MacGPS\n© 2026 宇数工作室 · 济南宇数文化传播有限公司 · GPL-3.0 开源",
+                ja: "OSS謝辞：enableMacosAI (SkyBlue997, Apache-2.0) · 連携 MacGPS\n© 2026 Yushu Studio · Jinan Yushu Cultural Communication Co., Ltd.",
+                en: "Credits: enableMacosAI (SkyBlue997, Apache-2.0) · MacGPS Companion\n© 2026 Yushu Studio · Jinan Yushu Cultural Communication Co., Ltd."
+            ),
+            20, 322, 392, 32,
+            size: 10, secondary: true, alignment: .left
+        )
+
+        let starBtn = LaunchActionButton(L("给作者点 Star", ja: "Star で応援", en: "Star Repo"), symbol: "star.fill", primary: true) { [weak self] _ in
+            self?.openGitHubStarPage()
+        }
+        starBtn.font = .systemFont(ofSize: 12, weight: .semibold)
+        body.place(starBtn, modalW - 144, 323, 124, 30)
     }
 
     private func performDestination(_ dest: LaunchNextAction.Destination, for scenario: ScenarioID) {

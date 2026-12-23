@@ -4199,7 +4199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showAbout() {
         guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
-        let modalW: CGFloat = 584
+        let modalW: CGFloat = 592
         let modalH: CGFloat = 368
         let body = presentPopover(width: modalW, height: modalH)
 
@@ -4244,56 +4244,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             size: 11.5, secondary: true, alignment: .left
         )
 
-        // Left Card: Author Profile + 4-Column Apple Dock Social Bar (Touyin B1 style)
-        let leftW: CGFloat = 264
-        let cardH: CGFloat = 252
+        // Left Card: Dual Collaborator Avatars (小宇 & 橘皮阿一) + 4-Column Social Dock + Prominent Official Website Hero Card
+        let leftW: CGFloat = 276
+        let cardH: CGFloat = 256
         let authorCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
-        body.place(authorCard, 20, 62, leftW, cardH)
+        body.place(authorCard, 20, 60, leftW, cardH)
 
-        let avatarSide: CGFloat = 54
-        let avatarWrap = NSView()
-        avatarWrap.wantsLayer = true
-        avatarWrap.layer?.cornerRadius = avatarSide / 2
-        avatarWrap.layer?.masksToBounds = true
-        avatarWrap.layer?.borderWidth = 1.0
-        avatarWrap.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.14).cgColor
-        let avatarView = NSImageView(frame: NSRect(x: 0, y: 0, width: avatarSide, height: avatarSide))
-        if let avatarImg = FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg") {
-            avatarView.image = avatarImg
-            avatarView.imageScaling = .scaleProportionallyUpOrDown
-        } else {
-            avatarView.image = NSImage(systemSymbolName: "person.crop.circle.fill", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 36, weight: .regular))
-            avatarView.contentTintColor = .secondaryLabelColor
+        let avatarSide: CGFloat = 48
+        let avatarGap: CGFloat = 12
+        let dualStartX = ((leftW - avatarSide * 2 - avatarGap) / 2).rounded()
+
+        let xiaoyuAvatarBtn = AboutAvatarButton(
+            image: FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg"),
+            accessibilityLabel: L("小宇主页", ja: "小宇プロフィール", en: "Xiaoyu Profile"),
+            toolTip: L("小宇 · 宇数工作室（点击打开 B 站主页）", ja: "小宇 · Yushu Studio（Bilibili を開く）", en: "Xiaoyu · Yushu Studio (Open Bilibili)")
+        ) { [weak self] in
+            self?.openExternalURL(LocalSystemInspector.authorBilibiliURL)
         }
-        avatarWrap.addSubview(avatarView)
-        authorCard.place(avatarWrap, ((leftW - avatarSide) / 2).rounded(), 14, avatarSide, avatarSide)
+        authorCard.place(xiaoyuAvatarBtn, dualStartX, 11, avatarSide, avatarSide)
+
+        let chuupiAvatarBtn = AboutAvatarButton(
+            image: FeedbackAssetLoader.bundledImage(named: "chuupi-avatar", ext: "png"),
+            accessibilityLabel: L("橘皮阿一 GitHub 主页", ja: "Chuupiayi GitHub", en: "Chuupiayi GitHub"),
+            toolTip: L("橘皮阿一 · Mac解锁助手维护者（点击打开 GitHub @Chuupiayi）", ja: "Chuupiayi · MacOverseas メンテナ（GitHub を開く）", en: "Chuupiayi · MacOverseas Maintainer (Open GitHub)")
+        ) { [weak self] in
+            self?.openExternalURL(LocalSystemInspector.chuupiGitHubURL)
+        }
+        authorCard.place(chuupiAvatarBtn, dualStartX + avatarSide + avatarGap, 11, avatarSide, avatarSide)
 
         authorCard.addText(
-            L("小宇 · 宇数工作室", ja: "小宇 · Yushu Studio", en: "Xiaoyu · Yushu Studio"),
-            12, 74, leftW - 24, 20,
-            size: 14, weight: .bold
+            L("小宇 & 橘皮阿一 · 宇数工作室", ja: "小宇 & Chuupiayi · Yushu Studio", en: "Xiaoyu & Chuupiayi · Yushu Studio"),
+            10, 64, leftW - 20, 19,
+            size: 13, weight: .bold
         )
         authorCard.addText(
             L(
-                "一名喜欢捣鼓 AI、黑科技的 UP 主。\n在做内容也在做产品，希望能对你有帮助。",
-                ja: "AI・黒科技を発信するクリエイター。\n動画制作と製品開発の両方を届けています。",
-                en: "Creator & indie maker exploring AI & tech.\nMaking videos and tools that help."
+                "喜欢捣鼓 AI、黑科技与原生效率工具。\n在做内容也在做开源产品，希望能帮到你。",
+                ja: "AI・黒科技とネイティブツールを探求中。\n動画とオープンソース製品を届けています。",
+                en: "Building AI & native macOS open-source tools.\nMaking content and software that help."
             ),
-            12, 97, leftW - 24, 34,
-            size: 11, secondary: true
+            10, 85, leftW - 20, 32,
+            size: 10.5, secondary: true
         )
 
         let sep = NSView()
         sep.wantsLayer = true
         sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.55).cgColor
-        authorCard.place(sep, 16, 138, leftW - 32, 0.5)
+        authorCard.place(sep, 14, 121, leftW - 28, 0.5)
 
-        let dockW: CGFloat = 62
-        let dockH: CGFloat = 78
-        let dockGap: CGFloat = 2
-        let dockStartX: CGFloat = 5
-        let dockY: CGFloat = 148
+        let dockW: CGFloat = 63
+        let dockH: CGFloat = 70
+        let dockGap: CGFloat = 3
+        let dockStartX: CGFloat = 7
+        let dockY: CGFloat = 126
         let copiedShort = L("已复制 ✓", ja: "コピー ✓", en: "Copied ✓")
 
         let wechatDock = AboutSocialDockButton(
@@ -4358,33 +4361,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         authorCard.place(qqDock, dockStartX + (dockW + dockGap) * 3, dockY, dockW, dockH)
 
-        authorCard.addText(
-            L("济南宇数文化传播有限公司 · yushu.ing", ja: "Yushu Studio · yushu.ing", en: "Yushu Studio · yushu.ing"),
-            12, 231, leftW - 24, 15,
-            size: 10, secondary: true
-        )
+        // Prominent Studio Official Website Hero Banner right in the bottom-left card
+        let officialSiteHero = AboutWebsiteHeroButton(
+            title: L("宇数官网", ja: "Yushu 公式サイト", en: "Official Website"),
+            urlDisplay: "yushu.ing",
+            ctaText: L("访问官网 ↗", ja: "開く ↗", en: "Visit ↗"),
+            logo: FeedbackAssetLoader.bundledImage(named: "icon-studio-yushu", ext: "png"),
+            toolTip: L("打开宇数工作室官网：https://yushu.ing", ja: "Yushu Studio 公式サイトを開く：https://yushu.ing", en: "Open Yushu Studio Official Website: https://yushu.ing")
+        ) { [weak self] in
+            self?.openExternalURL(LocalSystemInspector.studioWebsiteURL)
+        }
+        authorCard.place(officialSiteHero, 10, 201, leftW - 20, 44)
 
-        // Right Card: Project Homepage, Website, Studio Site, Updates & Contact
-        let rightW: CGFloat = 270
+        // Right Card: Project Website (Highlighted), GitHub Homepage, Studio Open-Source Hub, Updates & Email
+        let rightW: CGFloat = 266
         let linksCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
-        body.place(linksCard, 294, 62, rightW, cardH)
+        body.place(linksCard, 306, 60, rightW, cardH)
 
         linksCard.addText(
-            L("项目主页与网站", ja: "プロジェクト・公式サイト", en: "Project & Websites"),
+            L("项目主页与更多", ja: "プロジェクト・リンク", en: "Project & Links"),
             14, 11, rightW - 28, 16,
             size: 11, weight: .semibold, secondary: true, alignment: .left
         )
 
         let rowW: CGFloat = rightW - 20
-        let rowH: CGFloat = 38
+        let rowH: CGFloat = 39
         let rowGap: CGFloat = 4
         var rowY: CGFloat = 32
 
         let webSiteRow = AboutLinkRowButton(
-            title: L("项目网站", ja: "Web ガイド", en: "Web Guide"),
+            title: L("项目网站", ja: "公式ガイド", en: "Web Guide"),
             meta: "yushu-ing.github.io ↗",
             symbol: "globe",
             symbolTint: .systemBlue,
+            highlighted: true,
             toolTip: LocalSystemInspector.localizedWebGuideURL
         ) { [weak self] _ in
             self?.openExternalURL(LocalSystemInspector.localizedWebGuideURL)
@@ -4404,16 +4414,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         linksCard.place(repoRow, 10, rowY, rowW, rowH)
         rowY += rowH + rowGap
 
-        let studioRow = AboutLinkRowButton(
-            title: L("工作室官网", ja: "スタジオ", en: "Studio Site"),
-            meta: "yushu.ing ↗",
-            symbol: "building.2.fill",
+        let studioOrgRow = AboutLinkRowButton(
+            title: L("全部开源作品", ja: "OSS 一覧", en: "All Projects"),
+            meta: "yushu-ing ↗",
+            symbol: "square.grid.2x2.fill",
             symbolTint: .systemIndigo,
-            toolTip: LocalSystemInspector.studioWebsiteURL
+            toolTip: LocalSystemInspector.studioOrgURL
         ) { [weak self] _ in
-            self?.openExternalURL(LocalSystemInspector.studioWebsiteURL)
+            self?.openExternalURL(LocalSystemInspector.studioOrgURL)
         }
-        linksCard.place(studioRow, 10, rowY, rowW, rowH)
+        linksCard.place(studioOrgRow, 10, rowY, rowW, rowH)
         rowY += rowH + rowGap
 
         let updateMeta: String = {

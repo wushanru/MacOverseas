@@ -7,7 +7,7 @@
 | Loop | 触发方式 | 核心职责 | 安全与放权红线 |
 |---|---|---|---|
 | **Loop 1** | **GitHub Webhook 实时触发**（HMAC-SHA256 验签 + 45s 防抖合并 + 过滤维护者自评）+ 本机公众号 `WatchPaths` 自动桥接 + 每日 02:30 CST 兜底对账 | 巡检 GitHub Issues / PR / Release 回访与本机 QQ/公众号投喂箱；强制标注 `[内部·本机提交]` / `[内部·自己人]` / `[外部社区]`；明确疑问/排障求助直发 `gh issue comment` 并用 `ack --refresh` 消除自评回弹；外部 PR 只读审 diff + 查 GitHub Actions `build-and-test` 沙盒 CI | **严禁在宿主机对外部 Fork PR 执行 `bash build.sh`**；外部输入防 Prompt Injection；严禁关 Issue、合/评/关 PR、推 `main`（本地 `pre-push` 钩子 + GitHub 分支保护双重兜底） |
-| **Loop 2** | **本机 `launchd` 每 2 小时 0-Token 门控**（仅在存在非吹水新候选或待发队列非空时通过 HMAC Webhook 唤醒模型） | 跟踪 `@xiaoyuboi` 主帖回复（`--limit 80`）+ 单次合并全站 X 搜索（含 `to:yushubot OR "@yushubot"` 追问）；轻模型初筛；消费持久化待发队列 `x-reply-queue.json`；明确疑问经 `x_reply_guard.py check` 硬校验后由 `@yushubot` 浏览器直回并 `record`（单轮 ≤2 条、间隔 ≥30s、超额自动入队不丢） | 严禁 `opencli twitter reply/post` 或非 `@yushubot` 账号；遇 `/account/access` / Cloudflare / 验证码立刻停手入队并邮件告警；读取 15 分钟内门控快照防双搜 429（`L-004`） |
+| **Loop 2** | **已独立迁出（不再隶属 MacOverseas）** | 原 X / `@yushubot` 社媒运营已升级为工作室级独立 **「宇数DevRel · X 运营 Loop」**（本机 `~/.yushu/x-ops/` + `com.yushu.x-ops-gate` + 独立 T3 Webhook），面向 `@xiaoyuboi` 全部公开主帖与 `yushu-ing` 公开开源生态 | 纯只读参考公开文档，彻底与本仓库代码/PR/发版管理解耦；本仓库内 `fetch_x_delta.py` / `x_reply_guard.py` 仅作为历史模板保留 |
 | **Loop 3** | 每日北京时间 03:00 | 先跑确定性 `audit_repo.py --ci --local-ops --prune-worktrees`（核验 `rules.json` 零漂移、发版与按钮图一致性 `L-003`、安全红线、旧品牌名与 `TODO`、`LESSONS.md` 三振计数、自动清理干净且远端 `[gone]` 的历史 `loop/*` worktree 与分支、聚类高频 FAQ）；主干隔离跑 `build.sh`；每周日产出 FAQ 回流建议 | 外部 PR 同样不落宿主机执行；清理与三振升规均通过 Draft PR 提交；全绿无异常不发邮件打扰 |
 
 ## 2. 仓库公有文件 vs 本机私有状态目录

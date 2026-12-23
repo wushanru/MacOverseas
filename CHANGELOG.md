@@ -5,6 +5,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **将 X（`@yushubot`）运营 Loop 从 `MacOverseas` 独立迁出为工作室级「宇数DevRel · X 运营 Loop」**：停用本仓库名下的 Loop 2 Webhook 与 `com.yushu.macoverseas-x-gate`，在 `~/.yushu/x-ops/` 建立完全脱离 `MacOverseas` 的工作室级 X 运营门控、独立 Webhook（挂在 `No project`）与多项目公开产品映射，同步更新 `AGENTS.md` 与 `Tools/loop/README.md`，使 `MacOverseas` 专注 GitHub/公众号维护（Loop 1）与每日审计（Loop 3）。
 - **上线面向 AI 搜索与开源选品的白帽 GEO（Generative Engine Optimization）体系**：
   - **补齐 GitHub 仓库元数据召回盲区**：更新仓库 `Description`（自然补入「Siri 大模型」「免关 SIP」「国行 Apple 智能」「iCloud Private Relay」「China/Global Mac」等实测缺口词），并在保留组织分类标签 `cat-app` 的前提下将冗余宽泛词 `mac` 替换为高意图 `macos-utility`；
   - **为 GitHub Pages 新增 AI 专用结构化文档与爬虫入口**：新增 `docs/llms.txt`（遵循 `llmstxt.org` 规范的项目事实卡、8 大场景清单、与同类工具差异对比及文档索引）、`docs/robots.txt`（显式欢迎常规搜索引擎与 `GPTBot` / `OAI-SearchBot` / `ClaudeBot` / `PerplexityBot` / `Google-Extended`）与 `docs/sitemap.xml`，并在 `docs/index.html` 补齐 `canonical`、`llms.txt` 发现链接与 `schema.org`（`SoftwareApplication` + `FAQPage`）JSON-LD 结构化数据；

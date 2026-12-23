@@ -404,9 +404,9 @@ final class LaunchTileButton: NSButton {
         let color: NSColor
         switch next {
         case .available, .bridgeRunning: (symbol, color) = ("checkmark", .systemGreen)
-        case .remaining, .overseasRemaining, .confirm, .bridgeStopped, .bridgeNeedsUpgrade, .bridgeNeedsQwen: (symbol, color) = ("circle.fill", .systemOrange)
+        case .remaining, .overseasRemaining, .confirm, .bridgeStopped, .bridgeNeedsUpgrade, .bridgeNeedsQwen, .bridgeOSBlocked(installed: true): (symbol, color) = ("circle.fill", .systemOrange)
         case .checking: (symbol, color) = ("ellipsis", .secondaryLabelColor)
-        case .unsupported, .bridgeOSOnly: (symbol, color) = ("minus.circle", .secondaryLabelColor)
+        case .unsupported, .bridgeOSOnly, .bridgeOSBlocked(installed: false): (symbol, color) = ("minus.circle", .secondaryLabelColor)
         case .bridgeNotNeeded, .bridgeCovered: (symbol, color) = ("checkmark", .secondaryLabelColor)
         case .recovery: (symbol, color) = ("arrow.counterclockwise", .controlAccentColor)
         case .bridgeReady: (symbol, color) = ("bolt.fill", .controlAccentColor)

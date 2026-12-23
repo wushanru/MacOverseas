@@ -5,6 +5,10 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **适配 `macOS 27.3.1 (26C91)+` `com.apple.anvil` 系统内置根证书强校验，拦截失效的免 SIP 千问桥接引导并新增一键清理提示（Refs #35）**：
+  - 补齐 `SystemEnvironmentSnapshot.osPatchVersion` 与 `CompanionParsers.parseOSVersion` 三段版本号解析，新增 `isQwenBridgeBlockedByOS`（`>= 27.3.1`）与 `isQwenBridgeEffective`，确保 `macOS 27.3 (26C62)` 免 SIP 千问桥接行为零回归；
+  - 在 `macOS 27.3.1+` 国行千问轨下：未安装桥接时首页瓷砖显示 `27.3.1 受限`（中/日/英三语）并隐藏「路线怎么选」弹窗与三卡桥接引导，AI 交接提示词不再误导用户跳过恢复模式去装失效桥接；从 `27.3` 升级上来且已安装桥接的 Mac 则以橙色 `27.3.1 需清理` 提示停用清理以恢复原生千问，同时不再把 Apple 智能 / ChatGPT 扩展误判为已满足；
+  - 同步更新中/日/英三语 README、FAQ、`docs/llms.txt`、`docs/index.html` 与网页脱敏诊断分析器（`docs/engine.js`），完整说明 `macOS 27.3.1 (26C91)+` 在登录（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）与问答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）双通道均触发 `Rejecting TLS chain not anchored to a system root`（`-999`）的实测结论、不可靠保留 SIP 软件更新绕过的边界与替代建议。
 - **升级「关于软件与作者」为投音同款双栏原生液态玻璃弹窗（中/日/英三语 + 实机深浅色适配）**：
   - 左侧新增作者名片与 4 列 Apple Dock 社交入口（圆形头像 `author-avatar.jpg`、「小宇 · 宇数工作室」简介，以及一键复制公众号 `小宇黑科技`、直达 B 站主页 `UID 82363089`、直达 X `@xiaoyuboi` 与一键复制 QQ 号 `1362771823`）；
   - 右侧新增「项目主页与网站」分组快捷入口：**项目网站**（`yushu-ing.github.io/MacOverseas` 网页指南）、**项目主页**（`github.com/yushu-ing/MacOverseas`）、**工作室官网**（`yushu.ing`）、**检查新版本**（直通 `⌘U` 自动更新弹窗）与 **反馈邮箱**（一键复制 `hi@yushu.ing`），底部保留 `enableMacosAI` / `MacGPS` 开源致谢、`© 2026 宇数工作室 · 济南宇数文化传播有限公司` 与 Star 鼓励入口。
@@ -26,6 +30,9 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 等长微调 `Sources/LaunchpadLogic.swift` 中 `maps.step2` 的高德缓存提示短句（中/日/英三语），补充点明重启后代理晚启动也会触发残留高德缓存、开好 TUN 点下方免密码重置即可（不增控件、不增高）。
 
 ### 修改内容
+- `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`、`Sources/LaunchpadViews.swift`、`Sources/main.swift`：新增 `osPatchVersion`、`isQwenBridgeBlockedByOS`、`isQwenBridgeEffective` 与 `.bridgeOSBlocked(installed:)` 状态流，为 `macOS 27.3.1+` 提供未装提示/已装清理引导、停止误导 AI 路线对比，并在脱敏报告追加 `OSBlocked=27.3.1+(AnvilSystemRoot)`。
+- `Tests/main.swift`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：新增 `macOS 27.3 (26C62)` vs `27.3.1 (26C91)` / `27.4+` 零 `sudo` 回归单测及中/日/英三语瓷砖、弹窗按钮与字幕零截断校验。
+- `README.md`、`README.ja.md`、`README.en.md`、`docs/llms.txt`、`docs/index.html`、`docs/engine.js`、`CHANGELOG.md`：同步三语兼容性说明、FAQ 与网页诊断器规则。
 - `Resources/author-avatar.jpg`、`Resources/icon-social-{wechat,bilibili,x,qq}.png`（新增）及 `build.sh`：内置作者头像与 4 枚社交圆角图标资源并随应用打包。
 - `Sources/CompanionCore.swift`、`Sources/LaunchpadViews.swift`、`Sources/main.swift`：补充工作室与作者链接常量，新增 `AboutSocialDockButton` 与 `AboutLinkRowButton` 原生交互组件，升级 `showAbout()` 为 `584×368` 双栏液态玻璃关于弹窗并将「更多」菜单项更新为「关于软件与作者」。
 - `Tests/LaunchpadTests.swift`：新增 5 份新打包资源加载校验、中/日/英三语关于弹窗 `fittingSize` 零截断断言及公众号/QQ/邮箱一键复制回归单测。
@@ -41,10 +48,12 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 - `CHANGELOG.md`：记录本轮 GEO 结构化优化、主页更新与文档留档。
 
 ### 原因与踩坑
+- 社区 Issue #35 在 `macOS 27.3.1 (26C91)` + SIP 开启环境实证对照确认：苹果在 `27.3.1` 的 `com.apple.anvil`（`HTTPClient`）中同时对登录（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）与已登录后问答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）强制要求 TLS 链锚定到系统内置只读根证书（`Rejecting TLS chain not anchored to a system root` / `-999`）；因旧代码仅解析 `major.minor` 版本号，导致 `27.3.1+` 用户仍看到「免 SIP 可用」或「运行中」并被 AI 引导撞墙。保留 SIP 前提下无法修改受 SSV 保护的 `SystemRootCertificates.keychain`，因此在应用层尽早检测版本拦截误导并引导清理或改走海外 `RegionSpoof` 路线。
 - 此前应用完全依赖用户手动前往 GitHub Releases 下载覆盖升级，缺少应用内更新提示与一键原地替换闭环；参考 `yetone/magpie` 的实战踩坑经验（#3965 Spotlight 幽灵应用、#2362/#4983 macOS 13 删除运行中可执行体导致 `syspolicyd` 杀重启子进程、#8280 固定槽位防权限反复弹窗、LaunchServices `-600` 重试与 `api.github.com` 资产通道防 504），并避开 Swift 中 `Darwin.statfs` 同名冲突改用原生 `URLResourceKey.volumeIsReadOnlyKey`，在零第三方依赖下实现生产级安全自更新。
 - 社区反馈「重启 Mac 后要重新弄，连之前靠魔法的功能也要重弄」；逐项核查持久化机制与实机日志后确认底层配置本身未丢失，主因是部分代理客户端重启后未自启或自动关闭 TUN（触发多项瓷砖变橙），以及开机至 TUN 启动空窗期 `geod` 直连国内将 `ActiveTileGroup.pbd` 刷回高德国内服。按产品极简克制红线，不在免 SIP 场景新增后台常驻，也不在无复现日志前盲改 `HIGH-RISK` kext 脚本，而是通过三语 FAQ 与 1 句等长提示直指根因。
 
 ### 验证方式
+- 运行 `bash build.sh /tmp/MacOverseas-issue-35.app && rm -rf /tmp/MacOverseas-issue-35.app`（28 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 三语零截断 UI 单测 + Universal 2 编译验签）、`docs/engine.js` Node 回归验证与 `python3 Tools/loop/audit_repo.py --ci` 全量通过。
 - 运行 `bash build.sh /tmp/MacOverseas-verify.app`（27 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad/自动更新 `renamex_np` 原子互换与三语零截断单测 + Universal 2 编译验签零警告）、`SKIP_DMG_LAYOUT=1 bash Tools/package.sh /tmp/MacOverseas-pkg-verify`（Universal 2 DMG/ZIP/SHA-256 打包）与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全量绿灯。
 - 校验 `docs/index.html` JSON-LD、`docs/sitemap.xml` XML 与 `docs/llms.txt` 格式无误，运行 `bash build.sh /tmp/MacOverseas-verify.app`（全量规则同步、核心/Swift↔JS/QwenBridge/Launchpad 三语零截断单测与 Universal 2 验签）及 `python3 Tools/loop/audit_repo.py --ci` 全量通过。
 

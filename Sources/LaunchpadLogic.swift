@@ -63,6 +63,7 @@ enum LaunchTileStatus: Equatable {
     case bridgeStopped
     case bridgeReady
     case bridgeOSOnly
+    case bridgeOSBlocked(installed: Bool)
     case bridgeNotNeeded
 
     var label: String {
@@ -81,6 +82,10 @@ enum LaunchTileStatus: Equatable {
         case .bridgeStopped: return L("未运行", ja: "停止中", en: "Stopped")
         case .bridgeReady: return L("免 SIP 可用", ja: "SIP 不要", en: "No-SIP Ready")
         case .bridgeOSOnly: return L("27.3 专有", ja: "27.3 専用", en: "27.3+ Only")
+        case .bridgeOSBlocked(let installed):
+            return installed
+                ? L("27.3.1 需清理", ja: "27.3.1 要削除", en: "Remove (27.3.1)")
+                : L("27.3.1 受限", ja: "27.3.1 制限", en: "27.3.1 Blocked")
         case .bridgeNotNeeded: return L("外区无需", ja: "海外枠不要", en: "Not Needed")
         }
     }
@@ -153,7 +158,7 @@ struct LaunchpadState {
             && snapshot.isOnQwenTrackOS
             && snapshot.isChinaAITrackBlockingChatGPT
             && !snapshot.hasRegionSpoofKext
-            && snapshot.qwenBridge.isHealthy {
+            && snapshot.isQwenBridgeEffective {
             return .bridgeCovered
         }
         let todo = remainingSteps(for: scenario)
@@ -165,11 +170,12 @@ struct LaunchpadState {
         return .remaining(todo.count)
     }
 
-    /// True for macOS 27.3+ China Qwen-track Apple Silicon Macs that haven't committed to either route yet
-    /// (neither zero-SIP QwenBridge nor RegionSpoof kext installed), where a concise 2-route comparison helps beginners.
+    /// True for macOS 27.3 China Qwen-track Apple Silicon Macs that haven't committed to either route yet
+    /// (neither zero-SIP QwenBridge nor RegionSpoof kext installed, and not blocked by macOS 27.3.1+ Anvil TLS policy).
     var shouldOfferAIRouteGuide: Bool {
         snapshot.isAppleSilicon
             && snapshot.isOnQwenTrackOS
+            && !snapshot.isQwenBridgeBlockedByOS
             && snapshot.isChinaAITrackBlockingChatGPT
             && !snapshot.qwenBridge.installed
             && !snapshot.hasRegionSpoofKext
@@ -180,6 +186,12 @@ struct LaunchpadState {
             return status(for: scenario)
         }
         let qb = snapshot.qwenBridge
+        if snapshot.isQwenBridgeBlockedByOS {
+            if qb.installed { return .bridgeOSBlocked(installed: true) }
+            if !snapshot.isAppleSilicon { return .bridgeOSOnly }
+            if snapshot.isChinaAITrackBlockingChatGPT { return .bridgeOSBlocked(installed: false) }
+            return .bridgeNotNeeded
+        }
         if qb.running {
             if !qb.certTrusted || !qb.hostsActive { return .bridgeStopped }
             if snapshot.qwenBridgeHelperOutdated { return .bridgeNeedsUpgrade }
@@ -266,7 +278,7 @@ struct LaunchpadState {
                 action: .application(path: "/System/Applications/Siri.app", bundleID: "com.apple.siri.launcher")
             )
         case .chatgptExtension:
-            if chatGPTAppExists && !snapshot.qwenBridge.isHealthy {
+            if chatGPTAppExists && !snapshot.isQwenBridgeEffective {
                 return ScenarioLaunchTarget(
                     buttonTitle: L("打开 ChatGPT", ja: "ChatGPT を開く", en: "Open ChatGPT"),
                     action: .application(path: "/Applications/ChatGPT.app", bundleID: "com.openai.chat")
@@ -524,7 +536,7 @@ struct LaunchpadState {
             )
 
         case "gpt.step2":
-            if snapshot.isChinaAITrackBlockingChatGPT && snapshot.qwenBridge.isHealthy {
+            if snapshot.isChinaAITrackBlockingChatGPT && snapshot.isQwenBridgeEffective {
                 return LaunchNextAction(
                     summary: L("本地桥接已在运行，打开「系统设置 → Apple 智能与 Siri → 扩展 → 千问」，开启「使用千问」并登录即可生效。", ja: "ローカルブリッジは稼働中です。「システム設定 → Apple Intelligence と Siri → 拡張機能 → Qwen」で「Qwen を使用」をオンにしてサインインしてください。", en: "Local bridge is running. Open System Settings > Apple Intelligence & Siri > Extensions > Qwen, turn on Use Qwen, and sign in."),
                     buttonLabel: L("打开 Siri 设置去开千问", ja: "Siri 設定で Qwen を開く", en: "Open Siri Settings for Qwen"),

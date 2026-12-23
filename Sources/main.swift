@@ -724,9 +724,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self?.showProxyCleanlinessModal()
             })
             if state.snapshot.isEligibleForQwenBridgeUI {
-                menu.addItem(MenuClosureItem(L("千问借壳换大模型（免关 SIP · 27.3+）…", ja: "Qwen ブリッジでモデル切替（SIP 不要 · 27.3+）…", en: "Qwen Bridge: Any AI Model (No SIP · 27.3+)…")) { [weak self] in
+                menu.addItem(MenuClosureItem(L("千问借壳换大模型（免关 SIP · 27.3）…", ja: "Qwen ブリッジでモデル切替（SIP 不要 · 27.3）…", en: "Qwen Bridge: Any AI Model (No SIP · 27.3)…")) { [weak self] in
                     self?.showQwenBridgeModal()
                 })
+            }
+            if state.shouldOfferAIRouteGuide {
                 menu.addItem(MenuClosureItem(L("路线怎么选（免 SIP vs 全套海外）…", ja: "2つのAIルートの選び方…", en: "Compare AI Routes (No SIP vs. Full Overseas)…")) { [weak self] in
                     self?.showAIRouteGuideModal(originScenario: nil)
                 })
@@ -1179,6 +1181,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 glyph: "bolt.shield",
                 tint: .secondaryLabelColor
             )
+        case .bridgeOSBlocked(let installed):
+            if installed {
+                showNotice(
+                    title: L("千问桥接在 macOS 27.3.1+ 已失效", ja: "macOS 27.3.1+ でブリッジ無効", en: "Bridge Blocked on macOS 27.3.1+"),
+                    details: L(
+                        "macOS 27.3.1 起系统（Anvil）拒绝非内置根证书，已安装的千问桥接会令登录与 Siri 问答均报错。\n\n请点下方进入管理页选择「停用并彻底清理」恢复原生千问，或改走海外区码解锁。",
+                        ja: "macOS 27.3.1 以降はシステム（Anvil）が独自 CA を拒否するため、導入済みブリッジはログイン・Siri 応答とも失敗します。\n\n管理画面で「停止・完全削除」して公式 Qwen へ戻すか、海外解除をご利用ください。",
+                        en: "macOS 27.3.1+ (Anvil) rejects local CAs, causing both sign-in and Siri queries to fail while the bridge is installed.\n\nOpen Bridge Settings to click \"Stop & Remove\" and restore native Qwen, or switch to overseas unlock."
+                    ),
+                    glyph: "exclamationmark.triangle.fill",
+                    tint: .systemOrange,
+                    primaryTitle: L("去停用并清理", ja: "停止・削除へ", en: "Manage & Remove"),
+                    primaryAction: { [weak self] in self?.showQwenBridgeModal() },
+                    secondaryTitle: L("安全回退", ja: "安全な復元", en: "Restore"),
+                    secondaryAction: { [weak self] in self?.openRecoveryCard() }
+                )
+            } else {
+                showNotice(
+                    title: L("Siri 使用任何模型 · macOS 27.3.1+ 受限", ja: "Siri で任意モデル · 27.3.1+ 制限", en: "Any AI for Siri · Blocked on 27.3.1+"),
+                    details: L(
+                        "macOS 27.3.1 起系统（Anvil）强制校验系统内置根证书，免关 SIP 本地 CA 桥接在登录与 Siri 问答阶段均被拦截（仅限 macOS 27.3）。\n\n国行 Mac 改用海外 AI 请走「Apple 智能」内置区码解锁。",
+                        ja: "macOS 27.3.1 以降はシステム（Anvil）が内蔵ルート証明書を強制するため、SIP 不要ローカル CA ブリッジはログイン・Siri 応答とも拒否されます（27.3 のみ）。\n\n海外 AI は「Apple Intelligence」の地域コード解除をご利用ください。",
+                        en: "Starting in macOS 27.3.1, Apple's Anvil enforces System Root TLS, blocking local-CA Qwen Bridge for both sign-in and Siri queries (macOS 27.3 only).\n\nUse the Apple Intelligence tile's RegionSpoof route for overseas AI."
+                    ),
+                    glyph: "exclamationmark.shield",
+                    tint: .secondaryLabelColor,
+                    primaryTitle: L("改走海外解锁", ja: "海外解除へ", en: "Overseas Unlock"),
+                    primaryAction: { [weak self] in self?.openTile(.appleIntelligence, bypassRouteGuide: true) },
+                    secondaryTitle: L("关闭", ja: "閉じる", en: "Close"),
+                    secondaryAction: { [weak self] in self?.dismissOverlay() }
+                )
+            }
         case .bridgeNotNeeded:
             showNotice(
                 title: L("Siri 使用任何模型 · 外区无需启用", ja: "Siri で任意モデル · 海外枠のため不要", en: "Siri Any Model · Not Needed"),
@@ -1228,7 +1262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         switch tileStatus {
         case .checking:
             return
-        case .bridgeRunning, .bridgeNeedsUpgrade, .bridgeNeedsQwen, .bridgeStopped, .bridgeReady, .bridgeOSOnly, .bridgeNotNeeded:
+        case .bridgeRunning, .bridgeNeedsUpgrade, .bridgeNeedsQwen, .bridgeStopped, .bridgeReady, .bridgeOSOnly, .bridgeOSBlocked, .bridgeNotNeeded:
             openQwenBridgeTile()
             return
         case .available:
@@ -1277,9 +1311,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             if (scenario == .appleIntelligence || scenario == .chatgptExtension) && state.snapshot.qwenBridge.installed {
                 let qb = state.snapshot.qwenBridge
-                let qbNote = qb.running
-                    ? L("\n\n免关 SIP 千问桥接运行中（\(qb.provider.uppercased()) · \(qb.model)），已覆盖 Siri 对话、写作工具、视觉智能与画图。", ja: "\n\nSIP 不要 Qwen ブリッジが稼働中（\(qb.provider.uppercased()) · \(qb.model)）。Siri・作文・視覚・画像生成に対応しています。", en: "\n\nNo-SIP Qwen Bridge is active (\(qb.provider.uppercased()) · \(qb.model)), powering Siri chat, Writing Tools, Visual Intelligence, and image generation.")
-                    : L("\n\n检测到已安装免关 SIP 千问桥接（当前未运行），可点击下方管理或彻底清理。", ja: "\n\nSIP 不要 Qwen ブリッジが導入済み（停止中）です。下から管理または削除できます。", en: "\n\nNo-SIP Qwen Bridge is installed (currently stopped). Click below to manage or completely remove it.")
+                let qbNote: String
+                if state.snapshot.isQwenBridgeBlockedByOS {
+                    qbNote = L("\n\n检测到残留的千问桥接（macOS 27.3.1+ 系统已拦截本地 CA），建议点击下方彻底清理。", ja: "\n\n残留 Qwen ブリッジを検出しました（macOS 27.3.1+ では独自 CA 拒否）。下から完全削除をおすすめします。", en: "\n\nLegacy Qwen Bridge detected (blocked on macOS 27.3.1+ by System Root TLS). Click below to remove it cleanly.")
+                } else {
+                    qbNote = qb.running
+                        ? L("\n\n免关 SIP 千问桥接运行中（\(qb.provider.uppercased()) · \(qb.model)），已覆盖 Siri 对话、写作工具、视觉智能与画图。", ja: "\n\nSIP 不要 Qwen ブリッジが稼働中（\(qb.provider.uppercased()) · \(qb.model)）。Siri・作文・視覚・画像生成に対応しています。", en: "\n\nNo-SIP Qwen Bridge is active (\(qb.provider.uppercased()) · \(qb.model)), powering Siri chat, Writing Tools, Visual Intelligence, and image generation.")
+                        : L("\n\n检测到已安装免关 SIP 千问桥接（当前未运行），可点击下方管理或彻底清理。", ja: "\n\nSIP 不要 Qwen ブリッジが導入済み（停止中）です。下から管理または削除できます。", en: "\n\nNo-SIP Qwen Bridge is installed (currently stopped). Click below to manage or completely remove it.")
+                }
                 showNotice(
                     title: L("\(scenario.tileCaption) · 已可用", ja: "\(scenario.tileCaption) · 利用可能", en: "\(scenario.tileCaption) · Ready"),
                     details: state.availableNote(for: scenario) + qbNote,
@@ -1317,7 +1356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if scenario == .chatgptExtension
                 && todo.count == 1
                 && first.id == "gpt.step2"
-                && state.snapshot.qwenBridge.isHealthy
+                && state.snapshot.isQwenBridgeEffective
                 && state.snapshot.systemQwenExtension == .disabled {
                 openManualStep(scenario)
                 return
@@ -1332,6 +1371,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let showCDNFooter = (scenario == .appleIntelligence && state.shouldShowAppleCDNNotice)
             let showQwenBridgeChoice = (scenario == .appleIntelligence || scenario == .chatgptExtension)
                 && state.snapshot.isEligibleForQwenBridgeUI
+                && !state.snapshot.isQwenBridgeBlockedByOS
             if showQwenBridgeChoice {
                 let qb = state.snapshot.qwenBridge
                 let qbTitle: String
@@ -2089,11 +2129,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             22, 14, 490, 22, size: 15.5, weight: .semibold, alignment: .left
         )
 
-        let needsHelperUpgrade = status.installed && (snap?.qwenBridgeHelperOutdated == true)
-        let needsSystemQwenEnable = !needsHelperUpgrade && status.isHealthy && snap?.systemQwenExtension == .disabled
+        let osBlocked = snap?.isQwenBridgeBlockedByOS == true
+        let needsHelperUpgrade = !osBlocked && status.installed && (snap?.qwenBridgeHelperOutdated == true)
+        let needsSystemQwenEnable = !osBlocked && !needsHelperUpgrade && status.isHealthy && snap?.systemQwenExtension == .disabled
         let subtitle: String
         let subColor: NSColor
-        if needsHelperUpgrade {
+        if osBlocked {
+            subtitle = status.installed
+                ? L(
+                    "⚠ macOS 27.3.1+ 拒绝本地 CA，桥接已失效，请点下方「停用并彻底清理」恢复原生千问",
+                    ja: "⚠ macOS 27.3.1+ は独自 CA を拒否。「停止・完全削除」で公式 Qwen へ戻してください",
+                    en: "⚠ macOS 27.3.1+ blocks local CAs — click \"Stop & Remove\" to restore native Qwen"
+                )
+                : L(
+                    "⚠ macOS 27.3.1+ 拦截本地 CA，免 SIP 千问桥接仅限 macOS 27.3（26C62）",
+                    ja: "⚠ macOS 27.3.1+ はローカル CA を拒否（SIP 不要ブリッジは 27.3 のみ対応）",
+                    en: "⚠ macOS 27.3.1+ blocks local CAs — Zero-SIP bridge only works on macOS 27.3"
+                )
+            subColor = .systemOrange
+        } else if needsHelperUpgrade {
             subtitle = L(
                 "⚠ 检测到新版桥接组件，点下方「升级并热更新」原地替换（保留配置与 CA）",
                 ja: "⚠ 新版コンポーネントあり。「更新して反映」で設定と CA を維持したまま更新",
@@ -2137,7 +2191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             subColor = .secondaryLabelColor
         }
         let subField = NSTextField(labelWithString: subtitle)
-        subField.font = .systemFont(ofSize: 11.5, weight: (status.running || needsSystemQwenEnable || needsHelperUpgrade) ? .medium : .regular)
+        subField.font = .systemFont(ofSize: 11.5, weight: (osBlocked || status.running || needsSystemQwenEnable || needsHelperUpgrade) ? .medium : .regular)
         subField.textColor = subColor
         subField.lineBreakMode = .byTruncatingTail
         body.place(subField, 22, 39, needsSystemQwenEnable ? 380 : 516, 18)

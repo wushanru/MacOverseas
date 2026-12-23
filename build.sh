@@ -88,6 +88,7 @@ APP_SOURCES=(
   "$ROOT/Sources/NetworkProber.swift"
   "$PINNED_SWIFT"
   "$ROOT/Sources/BuiltInEngines.swift"
+  "$ROOT/Sources/AppUpdater.swift"
   "$ROOT/Sources/AIHandoff.swift"
   "$ROOT/Sources/GlassUI.swift"
   "$ROOT/Sources/LaunchpadLogic.swift"

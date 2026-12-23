@@ -1870,7 +1870,307 @@ import QuartzCore
         let relayStep2 = relayTUNCNState.remainingSteps(for: .privateRelay).first { $0.id == "relay.step2" }!
         precondition(relayTUNCNState.nextAction(for: relayStep2).summary.contains("ls.apple.com"), "relay.step2 TUN+CN exit must point to ls.apple.com")
 
-        print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star milestone flows, trilingual (zh/ja/en) i18n/layout checks, and 8-tile 4x2 (incl. QwenBridge) + header recovery UI tests passed.")
+        // MARK: - Auto-Updater Tests (Magpie-inspired Semver, Mirror, SHA-256, Atomic RENAME_SWAP, Relaunch & Trilingual UI)
+        precondition(AppUpdateSemver.isNewer("v1.3.5", than: "1.3.4"), "1.3.5 > 1.3.4")
+        precondition(AppUpdateSemver.isNewer("2.0.0", than: "1.9.9"), "2.0.0 > 1.9.9")
+        precondition(AppUpdateSemver.isNewer("1.4.0", than: "1.4.0-beta.2"), "stable > prerelease")
+        precondition(AppUpdateSemver.isNewer("1.4.0-beta.10", than: "1.4.0-beta.9"), "numeric prerelease ordering")
+        precondition(!AppUpdateSemver.isNewer("1.3.4", than: "1.3.4"), "equal versions not newer")
+        precondition(!AppUpdateSemver.isNewer("1.3.3", than: "1.3.4"), "older version not newer")
+        precondition(AppUpdateSemver.isReleaseVersion("1.3.5"), "normal semver is release")
+        precondition(!AppUpdateSemver.isReleaseVersion("1.3.5-dirty"), "dirty build is not release")
+        precondition(!AppUpdateSemver.isReleaseVersion("1.3.5-3-g0bcb2cc"), "git describe build is not release")
+
+        // Mirror validation & GitHub-only host rewrite guard
+        if case .success(let emptyM) = AppUpdateMirror.normalizeAndValidate("   ") {
+            precondition(emptyM.isEmpty, "blank mirror normalizes to empty")
+        } else { fatalError("blank mirror must succeed") }
+        if case .success(let normM) = AppUpdateMirror.normalizeAndValidate("https://mirror.example") {
+            precondition(normM == "https://mirror.example/", "mirror must append trailing slash")
+        } else { fatalError("valid https mirror must succeed") }
+        if case .failure = AppUpdateMirror.normalizeAndValidate("http://mirror.example/") {} else {
+            fatalError("insecure http:// mirror must be rejected")
+        }
+        if case .failure = AppUpdateMirror.normalizeAndValidate("https://mirror.example/ bad") {} else {
+            fatalError("whitespace in mirror must be rejected")
+        }
+        precondition(
+            AppUpdateMirror.apply(prefix: "https://m.example/", to: "https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.5/MacOverseas-1.3.5-macOS-Universal.zip")
+                == "https://m.example/https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.5/MacOverseas-1.3.5-macOS-Universal.zip",
+            "github.com release download must be prefixed by mirror"
+        )
+        precondition(
+            AppUpdateMirror.apply(prefix: "https://m.example/", to: "https://api.github.com/repos/yushu-ing/MacOverseas/releases/assets/123")
+                == "https://api.github.com/repos/yushu-ing/MacOverseas/releases/assets/123",
+            "api.github.com must never be rewritten through third-party mirrors"
+        )
+        precondition(
+            AppUpdateMirror.apply(prefix: "https://m.example/", to: "https://example.com/file.zip") == "https://example.com/file.zip",
+            "non-GitHub hosts must not be rewritten"
+        )
+
+        // GitHub Release JSON + SHA256.txt + Markdown release notes parser
+        let sampleZipSHA = "05ef81d5eaceed07f0e775cc8251d691c8895e0e60fb3a634ce3cf611711c379"
+        let sampleReleaseJSON = """
+        {
+          "tag_name": "v1.3.5",
+          "name": "v1.3.5 — 自动更新与体验升级",
+          "html_url": "https://github.com/yushu-ing/MacOverseas/releases/tag/v1.3.5",
+          "body": "## 更新亮点\\n\\n### 1. 应用内自动更新\\n- 支持 **SHA-256** 与签名校验\\n- 原子替换并保留 [MacGPS](https://github.com/chuupiAye/macgps) 备份\\n\\n---\\n\\n## SHA-256 校验值\\n```text\\n\(sampleZipSHA)  MacOverseas-1.3.5-macOS-Universal.zip\\n```",
+          "assets": [
+            {
+              "name": "MacOverseas-1.3.5-macOS-Universal.zip",
+              "url": "https://api.github.com/repos/yushu-ing/MacOverseas/releases/assets/999001",
+              "browser_download_url": "https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.5/MacOverseas-1.3.5-macOS-Universal.zip",
+              "size": 4123456,
+              "digest": "sha256:\(sampleZipSHA)"
+            },
+            {
+              "name": "MacOverseas-1.3.5-SHA256.txt",
+              "url": "https://api.github.com/repos/yushu-ing/MacOverseas/releases/assets/999002",
+              "browser_download_url": "https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.5/MacOverseas-1.3.5-SHA256.txt",
+              "size": 208
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+        guard let parsedRelease = AppUpdateReleaseParser.parseGitHubReleaseJSON(sampleReleaseJSON) else {
+            fatalError("failed to parse valid GitHub release JSON")
+        }
+        precondition(parsedRelease.version == "1.3.5" && parsedRelease.checksumTrustedByGitHub, "parsed release must trust GitHub digest")
+        precondition(parsedRelease.zipAsset?.sha256 == sampleZipSHA && parsedRelease.zipAsset?.apiAssetURL?.contains("/releases/assets/999001") == true, "parsed zip asset must preserve digest and API route")
+        precondition(!parsedRelease.notes.contains(sampleZipSHA) && parsedRelease.notes.contains("应用内自动更新") && parsedRelease.notes.contains("MacGPS"), "release notes formatter must strip SHA footer and format markdown cleanly")
+        precondition(
+            AppUpdateReleaseParser.parseSHA256Sums("\(sampleZipSHA)  MacOverseas-1.3.5-macOS-Universal.zip\n", filename: "MacOverseas-1.3.5-macOS-Universal.zip") == sampleZipSHA,
+            "SHA256.txt standard format must parse"
+        )
+        precondition(
+            AppUpdateReleaseParser.parseSHA256Sums("\(sampleZipSHA) *MacOverseas-1.3.5-macOS-Universal.zip\n", filename: "MacOverseas-1.3.5-macOS-Universal.zip") == sampleZipSHA,
+            "SHA256.txt binary-star format must parse"
+        )
+        precondition(AppUpdateReleaseParser.parseSHA256Sums("short  MacOverseas-1.3.5-macOS-Universal.zip", filename: "MacOverseas-1.3.5-macOS-Universal.zip") == nil, "malformed SHA must be rejected")
+        precondition(AppUpdateReleaseParser.extractTagFromRedirectLocation("https://github.com/yushu-ing/MacOverseas/releases/tag/v1.3.5?foo=bar") == "v1.3.5", "redirect tag extraction must work")
+
+        // Real filesystem test: mock signed .app bundles -> zip -> stageVerifiedZip -> RENAME_SWAP -> retired cleanup (zero sudo)
+        let updTmpRoot = FileManager.default.temporaryDirectory.appendingPathComponent("MacOverseasUpdaterTest-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: updTmpRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: updTmpRoot) }
+
+        func buildMockSignedBundle(at dir: URL, version: String, bundleID: String = AppBundleUpdater.expectedBundleID, sign: Bool = true) throws -> URL {
+            let appURL = dir.appendingPathComponent("Mac解锁助手.app", isDirectory: true)
+            let macOSDir = appURL.appendingPathComponent("Contents/MacOS", isDirectory: true)
+            let helpersDir = appURL.appendingPathComponent("Contents/Helpers", isDirectory: true)
+            try FileManager.default.createDirectory(at: macOSDir, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: helpersDir, withIntermediateDirectories: true)
+            let trueURL = URL(fileURLWithPath: "/usr/bin/true")
+            try FileManager.default.copyItem(at: trueURL, to: macOSDir.appendingPathComponent("MacOverseas"))
+            try FileManager.default.copyItem(at: trueURL, to: helpersDir.appendingPathComponent("MacLocationHelper"))
+            try FileManager.default.copyItem(at: trueURL, to: helpersDir.appendingPathComponent("MacQwenBridgeHelper"))
+            let plistXML = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0"><dict>
+            <key>CFBundleIdentifier</key><string>\(bundleID)</string>
+            <key>CFBundleName</key><string>Mac解锁助手</string>
+            <key>CFBundleExecutable</key><string>MacOverseas</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>\(version)</string>
+            <key>CFBundleVersion</key><string>13</string>
+            </dict></plist>
+            """
+            try plistXML.write(to: appURL.appendingPathComponent("Contents/Info.plist"), atomically: true, encoding: .utf8)
+            if sign {
+                let cs = Process()
+                cs.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+                cs.arguments = ["--force", "--deep", "--sign", "-", appURL.path]
+                cs.standardOutput = Pipe()
+                cs.standardError = Pipe()
+                try cs.run()
+                cs.waitUntilExit()
+                precondition(cs.terminationStatus == 0, "mock codesign must succeed")
+            }
+            return appURL
+        }
+
+        func zipBundle(_ appURL: URL, to zipURL: URL) throws {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            p.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", appURL.path, zipURL.path]
+            p.standardOutput = Pipe()
+            p.standardError = Pipe()
+            try p.run()
+            p.waitUntilExit()
+            precondition(p.terminationStatus == 0, "mock ditto zip must succeed")
+        }
+
+        let liveDir = updTmpRoot.appendingPathComponent("LiveApps", isDirectory: true)
+        let buildDir135 = updTmpRoot.appendingPathComponent("Build135", isDirectory: true)
+        let buildDirBadID = updTmpRoot.appendingPathComponent("BuildBadID", isDirectory: true)
+        let buildDirUnsigned = updTmpRoot.appendingPathComponent("BuildUnsigned", isDirectory: true)
+        for d in [liveDir, buildDir135, buildDirBadID, buildDirUnsigned] {
+            try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        }
+        let installedBundle = try buildMockSignedBundle(at: liveDir, version: "1.3.4")
+        let fresh135Bundle = try buildMockSignedBundle(at: buildDir135, version: "1.3.5")
+        let goodZip = updTmpRoot.appendingPathComponent("MacOverseas-1.3.5-macOS-Universal.zip")
+        try zipBundle(fresh135Bundle, to: goodZip)
+        let goodZipSHA = try AppUpdateDownloader.sha256OfFile(at: goodZip)
+        precondition(AppUpdateReleaseParser.isValidSHA256Hex(goodZipSHA), "computed zip SHA-256 must be 64 hex")
+
+        // Negative security checks: mismatched bundle ID, mismatched version, and unsigned bundle must all be refused
+        let badIDBundle = try buildMockSignedBundle(at: buildDirBadID, version: "1.3.5", bundleID: "com.evil.impostor")
+        let badIDZip = updTmpRoot.appendingPathComponent("bad-id.zip")
+        try zipBundle(badIDBundle, to: badIDZip)
+        do {
+            _ = try AppBundleUpdater.stageVerifiedZip(badIDZip, expectedVersion: "1.3.5", currentBundleURL: installedBundle)
+            fatalError("mismatched CFBundleIdentifier must be rejected")
+        } catch AppUpdateError.invalidBundle {}
+
+        do {
+            _ = try AppBundleUpdater.stageVerifiedZip(goodZip, expectedVersion: "1.3.9", currentBundleURL: installedBundle)
+            fatalError("mismatched target version must be rejected")
+        } catch AppUpdateError.invalidBundle {}
+
+        let unsignedBundle = try buildMockSignedBundle(at: buildDirUnsigned, version: "1.3.5", sign: false)
+        let unsignedZip = updTmpRoot.appendingPathComponent("unsigned.zip")
+        try zipBundle(unsignedBundle, to: unsignedZip)
+        do {
+            _ = try AppBundleUpdater.stageVerifiedZip(unsignedZip, expectedVersion: "1.3.5", currentBundleURL: installedBundle)
+            fatalError("unsigned bundle must fail codesign verification")
+        } catch AppUpdateError.signatureInvalid {}
+
+        // Positive end-to-end staging -> RENAME_SWAP -> retired slot check -> lsof cleanup
+        let goodZipCopy = updTmpRoot.appendingPathComponent("copy-1.3.5.zip")
+        try FileManager.default.copyItem(at: goodZip, to: goodZipCopy)
+        let stagedPayload = try AppBundleUpdater.stageVerifiedZip(goodZipCopy, expectedVersion: "1.3.5", currentBundleURL: installedBundle)
+        precondition(stagedPayload.lastPathComponent == "payload" && stagedPayload.pathExtension.isEmpty, "staged bundle must not end in .app (Magpie #3965)")
+        precondition(AppBundleUpdater.readInfoPlistString(in: stagedPayload, key: "CFBundleShortVersionString") == "1.3.5", "staged payload must contain 1.3.5")
+
+        try AppBundleUpdater.installStaged(stagedPayload, replacing: installedBundle)
+        precondition(AppBundleUpdater.readInfoPlistString(in: installedBundle, key: "CFBundleShortVersionString") == "1.3.5", "installed bundle must now be 1.3.5 after RENAME_SWAP")
+        let retiredSlot0 = liveDir.appendingPathComponent(".macoverseas-old/0")
+        precondition(FileManager.default.fileExists(atPath: retiredSlot0.path), "old running bundle must be retired to .macoverseas-old/0 (Magpie #2362/#8280)")
+        precondition(AppBundleUpdater.readInfoPlistString(in: retiredSlot0, key: "CFBundleShortVersionString") == "1.3.4", "retired slot 0 must preserve 1.3.4")
+        precondition(!FileManager.default.fileExists(atPath: liveDir.appendingPathComponent(".macoverseas-update").path), "staging dir must be cleaned after swap")
+
+        AppBundleUpdater.cleanupRetiredBundles(near: installedBundle)
+        precondition(!FileManager.default.fileExists(atPath: liveDir.appendingPathComponent(".macoverseas-old").path), "unused retired bundle must be cleaned up cleanly when no process runs from it")
+
+        // Stuck detection + relaunch script & admin swap script safety
+        precondition(AppBundleUpdater.stuckReason(for: URL(fileURLWithPath: "/private/var/folders/xx/AppTranslocation/ABC/d/Mac解锁助手.app")) == .translocated, "AppTranslocation path must be detected")
+        let relaunchScript = AppBundleUpdater.buildRelaunchScript(pid: 4242, bundleURL: URL(fileURLWithPath: "/Applications/Mac's 解锁助手.app"), logURL: URL(fileURLWithPath: "/tmp/relaunch.log"))
+        precondition(relaunchScript.contains("kill -0 4242") && relaunchScript.contains("/usr/bin/open -n") && relaunchScript.contains("Mac'\\''s 解锁助手.app") && relaunchScript.contains("exec "), "relaunch script must properly quote, retry open -n, and fall back to exec")
+        let adminScript = AppBundleUpdater.buildAdminSwapScript(
+            stagedPayloadURL: URL(fileURLWithPath: "/tmp/stage/payload"),
+            bundleURL: URL(fileURLWithPath: "/Applications/Mac解锁助手.app"),
+            oldSlotURL: URL(fileURLWithPath: "/Applications/.macoverseas-old/0"),
+            staleRetiredURLs: [URL(fileURLWithPath: "/Applications/.macoverseas-old/1")]
+        )
+        precondition(adminScript.contains("/usr/bin/ditto") && adminScript.contains("else /bin/mv") && adminScript.contains("/Applications/.macoverseas-old/1"), "admin swap script must copy safely, roll back on error, and prune stale slots")
+
+        // Trilingual UI & Layout Checks for Header Update Pill + Liquid Glass Update Modal (zh-Hans / ja / en)
+        let mockNewRelease = AppUpdateRelease(
+            tagName: "v1.3.5",
+            version: "1.3.5",
+            title: "v1.3.5",
+            notes: "更新亮点\n• 支持应用内 SHA-256 校验与原子重启更新",
+            releasePageURL: "https://github.com/yushu-ing/MacOverseas/releases/tag/v1.3.5",
+            zipAsset: AppUpdateAsset(
+                name: "MacOverseas-1.3.5-macOS-Universal.zip",
+                browserDownloadURL: "https://github.com/yushu-ing/MacOverseas/releases/download/v1.3.5/MacOverseas-1.3.5-macOS-Universal.zip",
+                apiAssetURL: "https://api.github.com/repos/yushu-ing/MacOverseas/releases/assets/999001",
+                size: 4_123_456,
+                sha256: sampleZipSHA
+            ),
+            sha256AssetURL: nil,
+            sha256AssetAPIURL: nil,
+            checksumTrustedByGitHub: true,
+            discoveredViaMirror: false
+        )
+        let mockMirrorOnlyRelease = AppUpdateRelease(
+            tagName: "v1.3.5",
+            version: "1.3.5",
+            title: "v1.3.5",
+            notes: "",
+            releasePageURL: "https://github.com/yushu-ing/MacOverseas/releases/tag/v1.3.5",
+            zipAsset: nil,
+            sha256AssetURL: nil,
+            sha256AssetAPIURL: nil,
+            checksumTrustedByGitHub: false,
+            discoveredViaMirror: true
+        )
+
+        let assertNoModalButtonTruncation: (AppLanguage, String) -> Void = { lang, stateLabel in
+            guard let body = app.overlay?.body else { fatalError("expected update modal overlay for \(stateLabel) in \(lang)") }
+            for btn in collectSubviews(of: LaunchActionButton.self, inside: body) {
+                guard !btn.title.isEmpty else { continue }
+                let font = btn.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+                let tw = ceil((btn.title as NSString).size(withAttributes: [.font: font]).width)
+                let iconW = btn.image?.size.width ?? 0
+                let gap: CGFloat = (btn.image != nil && !btn.title.isEmpty) ? 5 : 0
+                let availW = btn.bounds.width - 20 - iconW - gap
+                precondition(tw <= availW + 1, "update modal button truncated in \(lang) [\(stateLabel)]: '\(btn.title)' needs \(tw)px > \(availW)px (width=\(btn.bounds.width))")
+            }
+        }
+
+        for (lang, pref) in [(AppLanguage.zhHans, AppLanguagePreference.zhHans), (.ja, .ja), (.en, .en)] {
+            app.setLanguagePreference(pref)
+            app.updater.skippedVersion = nil
+            app.updater.mirrorPrefix = ""
+            app.testStuckReasonOverride = nil
+
+            // 1) Header pill alongside BOTH statusBadge AND routeGuideButton on 27.3+ China Mac (tightest width scenario!)
+            app.apply(snapshot: qwenCHLocked, confirmed: [])
+            app.updater.setTestState(.available(mockNewRelease))
+            rootView.layoutSubtreeIfNeeded()
+            let pills = collectSubviews(of: LaunchActionButton.self, inside: rootView).filter { !$0.isHidden && $0.frame.origin.y == 80 }
+            precondition(pills.count == 2, "expected both routeGuideButton and updatePillButton visible at y=80 in \(lang), got \(pills.count)")
+            let sortedPills = pills.sorted { $0.frame.minX < $1.frame.minX }
+            precondition(sortedPills[0].frame.maxX + 4 <= sortedPills[1].frame.minX, "routeGuideButton and updatePillButton overlap in \(lang)")
+            precondition(sortedPills[1].frame.maxX <= 424, "updatePillButton overflows into recoveryButton zone in \(lang): maxX=\(sortedPills[1].frame.maxX)")
+            for pill in sortedPills {
+                let f = pill.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+                let tw = ceil((pill.title as NSString).size(withAttributes: [.font: f]).width)
+                let avail = pill.bounds.width - 20 - (pill.image?.size.width ?? 0) - 5
+                precondition(tw <= avail + 1, "header y=80 pill truncated in \(lang): '\(pill.title)' needs \(tw)px > \(avail)px")
+            }
+
+            // 2) Modal states zero truncation check
+            app.updater.setTestState(.upToDate(currentVersion: appVersionString, checkedAt: Date()))
+            app.openUpdateModal(triggerCheck: false)
+            assertNoModalButtonTruncation(lang, "upToDate")
+
+            app.updater.setTestState(.available(mockNewRelease))
+            assertNoModalButtonTruncation(lang, "available")
+
+            app.testStuckReasonOverride = .translocated
+            app.openUpdateModal(triggerCheck: false)
+            assertNoModalButtonTruncation(lang, "available-stuck")
+            app.testStuckReasonOverride = nil
+
+            app.updater.setTestState(.available(mockMirrorOnlyRelease))
+            assertNoModalButtonTruncation(lang, "available-mirrorOnly")
+
+            app.updater.setTestState(.downloading(release: mockNewRelease, step: .downloading, doneBytes: 1_800_000, totalBytes: 4_123_456, bytesPerSecond: 1_250_000))
+            assertNoModalButtonTruncation(lang, "downloading")
+
+            app.updater.setTestState(.readyToInstall(release: mockNewRelease, stagedURL: stagedPayload, bundleURL: installedBundle))
+            assertNoModalButtonTruncation(lang, "readyToInstall")
+
+            app.updater.setTestState(.failed(message: AppUpdateError.checksumMismatch(mirrorUsed: "https://m.example/").localizedDescription, release: mockNewRelease, mirrorUsed: "https://m.example/", canRetryDirect: true))
+            assertNoModalButtonTruncation(lang, "failed-mirror")
+
+            // 3) Skipping available version hides header pill cleanly
+            app.updater.setTestState(.available(mockNewRelease))
+            app.updater.skipCurrentAvailableVersion()
+            precondition(!app.updater.shouldShowHeaderPill, "skipping v1.3.5 must hide header update pill in \(lang)")
+
+            app.updater.setTestState(.upToDate(currentVersion: appVersionString, checkedAt: Date()))
+            click(lang == .zhHans ? "好的" : "OK")
+        }
+        app.setLanguagePreference(.zhHans)
+
+        print("PASS: all-in-one SHA-256 verification, RegionSpoof parser, built-in location/CH-A flows, star milestone flows, auto-updater (semver/mirror/SHA-256/RENAME_SWAP/relaunch/trilingual UI), trilingual (zh/ja/en) i18n/layout checks, and 8-tile 4x2 (incl. QwenBridge) + header recovery UI tests passed.")
         print("PASS: centered transforms, loading states, immediate result visibility, modal replacement and synchronous hit testing.")
     }
 }

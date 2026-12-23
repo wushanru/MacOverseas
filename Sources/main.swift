@@ -200,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var heading: NSTextField!
     private var statusBadge: GlassBadgePill!
     private var routeGuideButton: LaunchActionButton!
+    private var updatePillButton: LaunchActionButton!
     private var recoveryButton: LaunchActionButton!
     private var batchAIButton: LaunchActionButton!
     private var macGPSButton: LaunchActionButton!
@@ -216,6 +217,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var starBadgeModalWidth: CGFloat = 456
     private var activeStarContext: StarPromptContext?
 
+    private(set) var updater: AppUpdateCoordinator!
+    private var updateModalActive = false
+    private var updateModalRenderedKind: String?
+    private weak var updateProgressBar: NSProgressIndicator?
+    private weak var updateProgressStepLabel: NSTextField?
+    private weak var updateProgressDetailLabel: NSTextField?
+    private var lastStatusBadgeWidth: CGFloat = 110
+    private var terminatingForUpdate = false
+
     private(set) var overlay: GlassModalOverlay?
     private(set) var window: NSWindow!
     private(set) var state: LaunchpadState?
@@ -228,6 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var refreshToken = 0
     #if LAUNCHPAD_TEST
     var lastLaunchedTarget: ScenarioLaunchTarget?
+    var testStuckReasonOverride: AppUpdateStuckReason?
     #endif
 
     init(defaults: UserDefaults = .standard, pasteboard: NSPasteboard = .general) {
@@ -236,6 +247,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         AppLanguageManager.syncFromDefaults(defaults)
         LocalSystemInspector.expectedQwenBridgeHelperSHA256Provider = { expectedQwenBridgeHelperSHA256 }
         super.init()
+        self.updater = AppUpdateCoordinator(defaults: defaults)
+        self.updater.onStateChange = { [weak self] _ in
+            self?.handleUpdateStateChanged()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -260,13 +275,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         refreshAll()
         #if !LAUNCHPAD_TEST
         probeGitHubConnectivity()
+        AppBundleUpdater.cleanupRetiredBundlesOnLaunch()
+        updater.startScheduledChecks()
         #endif
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if busyOperation {
+        if busyOperation || updater.isBusyInstalling {
             NSSound.beep()
             return false
         }
@@ -281,8 +298,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if busyOperation { NSSound.beep(); return .terminateCancel }
+        if terminatingForUpdate { return .terminateNow }
+        if busyOperation || updater.isBusyInstalling { NSSound.beep(); return .terminateCancel }
         return .terminateNow
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if !terminatingForUpdate {
+            updater.installStagedQuietlyOnQuitIfWritable()
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -447,6 +471,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         routeGuideButton.isHidden = true
         routeGuideButton.isEnabled = false
 
+        updatePillButton = grid.place(
+            LaunchActionButton(
+                L("有新版本", ja: "新着あり", en: "Update"),
+                symbol: "arrow.down.circle.fill",
+                symbolTint: .systemBlue
+            ) { [weak self] _ in
+                self?.openUpdateModal(triggerCheck: false)
+            },
+            260, 80, 96, 20
+        )
+        updatePillButton.font = .systemFont(ofSize: 10.5, weight: .semibold)
+        updatePillButton.isHidden = true
+        updatePillButton.isEnabled = false
+
         recoveryButton = grid.place(
             LaunchActionButton(L("安全回退", ja: "安全な復元", en: "Restore"), symbol: "arrow.counterclockwise", symbolTint: .secondaryLabelColor) { [weak self] _ in
                 self?.openRecoveryCard()
@@ -599,7 +637,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             heading?.stringValue = L("你要解锁什么？", ja: "何を有効にしますか？", en: "What to unlock?")
             layoutHeaderActions(hasPending: false)
             cleanlinessButton?.updateAppearance(title: L("网络体检中…", ja: "回線診断中…", en: "Checking Net…"), symbol: "ellipsis.circle", symbolTint: .secondaryLabelColor)
-            statusBadge?.update(text: L("正在体检…", ja: "診断中…", en: "Checking…"), tint: .secondaryLabelColor, width: 110...250)
+            lastStatusBadgeWidth = statusBadge?.update(text: L("正在体检…", ja: "診断中…", en: "Checking…"), tint: .secondaryLabelColor, width: 110...250) ?? 110
+            layoutStatusRow()
         }
         let hudMessage: String
         switch resolved {
@@ -624,6 +663,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let appName = L("Mac解锁助手", ja: "MacOverseas", en: "MacOverseas")
         let app = submenu(appName)
         app.addItem(MenuClosureItem(L("关于 Mac解锁助手", ja: "MacOverseas について", en: "About MacOverseas")) { [weak self] in self?.showAbout() })
+        app.addItem(MenuClosureItem(L("检查更新…", ja: "アップデートを確認…", en: "Check for Updates…"), key: "u") { [weak self] in self?.openUpdateModal(triggerCheck: true) })
         app.addItem(.separator())
         app.addItem(withTitle: L("隐藏 Mac解锁助手", ja: "MacOverseas を隠す", en: "Hide MacOverseas"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: L("退出 Mac解锁助手", ja: "MacOverseas を終了", en: "Quit MacOverseas"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -711,6 +751,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menu.addItem(MenuClosureItem(L("打开网页版指南", ja: "Web ガイドを開く", en: "Open Web Guide")) { [weak self] in self?.openExternalURL(LocalSystemInspector.localizedWebGuideURL) })
         menu.addItem(MenuClosureItem(L("问题反馈…", ja: "不具合報告・お問合せ…", en: "Support & Feedback…"), key: "/") { [weak self] in self?.showFeedbackModal() })
         menu.addItem(MenuClosureItem(L("给作者加 Star（GitHub）", ja: "GitHub で Star 応援", en: "Star on GitHub")) { [weak self] in self?.showStarSupportModal() })
+        let updateMenuTitle: String = {
+            switch updater.state {
+            case .readyToInstall(let rel, _, _):
+                return L("重启安装 v\(rel.version)…", ja: "再起動して v\(rel.version) を適用…", en: "Restart to Update v\(rel.version)…")
+            case .available(let rel):
+                return L("新版本 v\(rel.version) 可更新…", ja: "新バージョン v\(rel.version) を確認…", en: "Update Available (v\(rel.version))…")
+            default:
+                return L("检查更新…", ja: "アップデートを確認…", en: "Check for Updates…")
+            }
+        }()
+        let updateMenuItem = MenuClosureItem(updateMenuTitle, key: "u") { [weak self] in
+            guard let self else { return }
+            let shouldCheck: Bool
+            switch self.updater.state {
+            case .available, .readyToInstall, .downloading, .installing: shouldCheck = false
+            default: shouldCheck = true
+            }
+            self.openUpdateModal(triggerCheck: shouldCheck)
+        }
+        updateMenuItem.isEnabled = !busyOperation && !updater.isBusyInstalling
+        menu.addItem(updateMenuItem)
         menu.addItem(MenuClosureItem(L("关于与开源致谢", ja: "このアプリと謝辞", en: "About & Open-Source Credits")) { [weak self] in self?.showAbout() })
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.minY), in: sender)
     }
@@ -732,8 +793,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         cleanlinessButton.isEnabled = false
         cleanlinessButton.setLoading(true)
         cleanlinessButton.updateAppearance(title: L("网络体检中…", ja: "回線診断中…", en: "Checking Net…"), symbol: "ellipsis.circle", symbolTint: .secondaryLabelColor)
-        statusBadge.update(text: L("正在体检…", ja: "診断中…", en: "Checking…"), tint: .secondaryLabelColor, width: 110...250)
+        lastStatusBadgeWidth = statusBadge.update(text: L("正在体检…", ja: "診断中…", en: "Checking…"), tint: .secondaryLabelColor, width: 110...250)
         statusBadge.setLoading(true)
+        layoutStatusRow()
         for tile in tiles.values { tile.setStatus(.checking) }
 
         LiveNetworkProber.runAllProbes { [weak self] probes in
@@ -831,20 +893,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             ? .systemOrange
             : (snapshot.regionClass.isChinaMainland ? .controlAccentColor : .systemGreen)
         statusBadge.setLoading(false)
-        let badgeTargetW = statusBadge.update(text: nextState.compactStatusChipText, tint: badgeTint, width: 110...250)
-
         let showRouteGuide = nextState.shouldOfferAIRouteGuide
-        routeGuideButton.isHidden = !showRouteGuide
-        routeGuideButton.isEnabled = overlay == nil && showRouteGuide
-        if showRouteGuide {
-            let guideTitle = L("路线怎么选？", ja: "ルート比較", en: "Compare Routes")
-            let guideFont = routeGuideButton.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
-            let textW = ceil((guideTitle as NSString).size(withAttributes: [.font: guideFont]).width)
-            let iconW = routeGuideButton.image?.size.width ?? 14
-            let guideW = min(136, max(84, textW + iconW + 28))
-            let guideX = min(424 - guideW, 28 + badgeTargetW + 8)
-            routeGuideButton.frame = NSRect(x: guideX.rounded(), y: 80, width: guideW.rounded(), height: 20)
-        }
+        let showUpdatePill = updater.shouldShowHeaderPill
+        let badgeUpperW = computeStatusBadgeMaxWidth(showRouteGuide: showRouteGuide, showUpdatePill: showUpdatePill)
+        lastStatusBadgeWidth = statusBadge.update(text: nextState.compactStatusChipText, tint: badgeTint, width: 110...badgeUpperW)
+        layoutStatusRow()
 
         let hasPending = !nextState.pendingScenarios.isEmpty
         batchAIButton.isEnabled = overlay == nil && hasPending
@@ -886,9 +939,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Modal Overlay Presentation
 
     private func dismissOverlay() {
-        guard !busyOperation else { return }
+        guard !busyOperation && !updater.isBusyInstalling else { return }
         activeStarContext = nil
         modalFieldDelegate = nil
+        updateModalActive = false
+        updateModalRenderedKind = nil
+        updateProgressBar = nil
+        updateProgressStepLabel = nil
+        updateProgressDetailLabel = nil
         let departing = overlay
         overlay = nil
         departing?.dismissAnimated()
@@ -904,12 +962,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         recoveryButton.isEnabled = !checking && state != nil
         batchAIButton.isEnabled = !checking && state?.pendingScenarios.isEmpty == false
         routeGuideButton.isEnabled = !checking && state?.shouldOfferAIRouteGuide == true
+        updatePillButton.isEnabled = updater.shouldShowHeaderPill
         window.makeFirstResponder(nil)
     }
 
     private func presentPopover(width: CGFloat, height: CGFloat, allowDismiss: Bool = true) -> FlippedView {
         activeStarContext = nil
         modalFieldDelegate = nil
+        updateModalActive = false
+        updateModalRenderedKind = nil
+        updateProgressBar = nil
+        updateProgressStepLabel = nil
+        updateProgressDetailLabel = nil
         if let previous = overlay {
             window.makeFirstResponder(nil)
             previous.dismissAnimated()
@@ -920,6 +984,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         recoveryButton.isEnabled = false
         batchAIButton.isEnabled = false
         routeGuideButton.isEnabled = false
+        updatePillButton.isEnabled = false
         macGPSButton.isEnabled = false
         cleanlinessButton.isEnabled = false
         feedbackButton.isEnabled = false
@@ -4419,6 +4484,598 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     ? L("已刷新 \(count) 项 Siri / PCC 服务（5 分钟内请勿重复点击）。", ja: "\(count) 件の Siri / PCC サービスを再起動しました（5 分以内の連続実行はお控えください）。", en: "Refreshed \(count) Siri / PCC service(s) (avoid repeating within 5 minutes).")
                     : L("本机暂未找到可刷新的 PCC 服务。", ja: "再起動可能な PCC サービスが見つかりませんでした。", en: "No refreshable PCC services were found on this Mac.")
                 self.showNotice(title: L("PCC 服务刷新完成", ja: "PCC サービス更新完了", en: "PCC Refresh Complete"), details: msg, glyph: "checkmark.circle.fill", tint: .systemGreen)
+            }
+        }
+    }
+
+    // MARK: - Auto-Update Status Row & Liquid Glass Update Modal
+
+    private func pillMetrics(title: String, font: NSFont, iconWidth: CGFloat, minW: CGFloat, maxW: CGFloat) -> CGFloat {
+        let textW = ceil((title as NSString).size(withAttributes: [.font: font]).width)
+        return min(maxW, max(minW, textW + iconWidth + 28))
+    }
+
+    private func updatePillAppearance(compact: Bool) -> (title: String, symbol: String, tint: NSColor, tooltip: String) {
+        if updater.isReadyToRestart, let ver = updater.headerPillVersion {
+            let title = compact
+                ? L("重启更新", ja: "再起動更新", en: "Restart")
+                : L("重启更新 v\(ver)", ja: "再起動 v\(ver)", en: "Restart v\(ver)")
+            let tip = L(
+                "v\(ver) 已下载并校验通过，点击立即重启安装",
+                ja: "v\(ver) の検証が完了しました。クリックして再起動・適用します",
+                en: "v\(ver) verified and ready — click to restart and install"
+            )
+            return (title, "arrow.clockwise.circle.fill", .systemGreen, tip)
+        }
+        let ver = updater.headerPillVersion ?? ""
+        let title = compact
+            ? "v\(ver)"
+            : L("新版本 v\(ver)", ja: "新着 v\(ver)", en: "Update v\(ver)")
+        let tip = L(
+            "发现新版本 v\(ver)（当前 v\(updater.currentVersion)），点击查看更新说明并一键更新 (⌘U)",
+            ja: "新バージョン v\(ver) が利用可能です（現在 v\(updater.currentVersion)）。クリックして確認・更新 (⌘U)",
+            en: "Version v\(ver) is available (current v\(updater.currentVersion)). Click to review & update (⌘U)"
+        )
+        return (title, "arrow.down.circle.fill", .systemBlue, tip)
+    }
+
+    private func computeStatusBadgeMaxWidth(showRouteGuide: Bool, showUpdatePill: Bool) -> CGFloat {
+        let rightLimit: CGFloat = 424
+        let leftOrigin: CGFloat = 28
+        let gap: CGFloat = 6
+        var reserved: CGFloat = 0
+        if showRouteGuide {
+            let guideFont = routeGuideButton?.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+            let guideTitle = L("路线怎么选？", ja: "ルート比較", en: "Compare Routes")
+            reserved += pillMetrics(title: guideTitle, font: guideFont, iconWidth: 14, minW: 84, maxW: 136) + gap
+        }
+        if showUpdatePill {
+            let pillFont = updatePillButton?.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+            let info = updatePillAppearance(compact: showRouteGuide)
+            reserved += pillMetrics(title: info.title, font: pillFont, iconWidth: 14, minW: 60, maxW: 122) + gap
+        }
+        return min(250, max(110, rightLimit - leftOrigin - reserved))
+    }
+
+    private func layoutStatusRow() {
+        guard statusBadge != nil, routeGuideButton != nil, updatePillButton != nil else { return }
+        let showRouteGuide = !checking && (state?.shouldOfferAIRouteGuide == true)
+        let showUpdatePill = updater.shouldShowHeaderPill
+
+        let rightLimit: CGFloat = 424
+        let gap: CGFloat = 6
+        var cursorX = 28 + lastStatusBadgeWidth
+
+        routeGuideButton.isHidden = !showRouteGuide
+        routeGuideButton.isEnabled = overlay == nil && showRouteGuide
+        if showRouteGuide {
+            let guideTitle = L("路线怎么选？", ja: "ルート比較", en: "Compare Routes")
+            let guideFont = routeGuideButton.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+            let iconW = routeGuideButton.image?.size.width ?? 14
+            let guideW = pillMetrics(title: guideTitle, font: guideFont, iconWidth: iconW, minW: 84, maxW: 136)
+            let maxXAllowed: CGFloat
+            if showUpdatePill {
+                let info = updatePillAppearance(compact: true)
+                let updFont = updatePillButton.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+                let updW = pillMetrics(title: info.title, font: updFont, iconWidth: 14, minW: 60, maxW: 108)
+                maxXAllowed = rightLimit - updW - gap
+            } else {
+                maxXAllowed = rightLimit
+            }
+            let guideX = min(maxXAllowed - guideW, cursorX + gap)
+            routeGuideButton.frame = NSRect(x: guideX.rounded(), y: 80, width: guideW.rounded(), height: 20)
+            cursorX = routeGuideButton.frame.maxX
+        }
+
+        let wasHidden = updatePillButton.isHidden
+        updatePillButton.isHidden = !showUpdatePill
+        updatePillButton.isEnabled = overlay == nil && showUpdatePill
+        if showUpdatePill {
+            let info = updatePillAppearance(compact: showRouteGuide)
+            updatePillButton.updateAppearance(title: info.title, symbol: info.symbol, symbolTint: info.tint)
+            updatePillButton.toolTip = info.tooltip
+            let updFont = updatePillButton.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+            let iconW = updatePillButton.image?.size.width ?? 14
+            let updW = pillMetrics(title: info.title, font: updFont, iconWidth: iconW, minW: 60, maxW: 122)
+            let updX = min(rightLimit - updW, cursorX + gap)
+            updatePillButton.frame = NSRect(x: updX.rounded(), y: 80, width: updW.rounded(), height: 20)
+            if wasHidden {
+                GlassMotion.enter(updatePillButton, scale: 0.96, drop: 3)
+            }
+        }
+    }
+
+    private func handleUpdateStateChanged() {
+        if let state, !checking {
+            let badgeTint: NSColor = (state.snapshot.probes.pepGcc == "CN" || state.snapshot.probes.pepGcc == nil)
+                ? .systemOrange
+                : (state.snapshot.regionClass.isChinaMainland ? .controlAccentColor : .systemGreen)
+            let upperW = computeStatusBadgeMaxWidth(
+                showRouteGuide: state.shouldOfferAIRouteGuide,
+                showUpdatePill: updater.shouldShowHeaderPill
+            )
+            lastStatusBadgeWidth = statusBadge?.update(text: state.compactStatusChipText, tint: badgeTint, width: 110...upperW) ?? lastStatusBadgeWidth
+        }
+        layoutStatusRow()
+        if updateModalActive {
+            renderUpdateModal()
+        }
+    }
+
+    func openUpdateModal(triggerCheck: Bool) {
+        guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
+        if triggerCheck || updater.state == .idle {
+            switch updater.state {
+            case .checking, .downloading, .installing:
+                break
+            default:
+                updater.checkForUpdates(silent: false)
+            }
+        }
+        updateModalActive = true
+        renderUpdateModal()
+    }
+
+    private func currentUpdateStuckReason() -> AppUpdateStuckReason? {
+        #if LAUNCHPAD_TEST
+        if let override = testStuckReasonOverride { return override }
+        return nil
+        #else
+        return AppBundleUpdater.stuckReason(for: AppBundleUpdater.currentBundleURL())
+        #endif
+    }
+
+    private func formatByteCount(_ bytes: Int64) -> String {
+        guard bytes > 0 else { return "" }
+        let mb = Double(bytes) / (1024.0 * 1024.0)
+        if mb >= 1.0 {
+            return String(format: "%.1f MB", mb)
+        }
+        let kb = max(1.0, Double(bytes) / 1024.0)
+        return String(format: "%.0f KB", kb)
+    }
+
+    private func formatDownloadDetail(step: AppUpdateStep, done: Int64, total: Int64, speed: Double) -> String {
+        switch step {
+        case .verifyingChecksum:
+            return L("正在核对 GitHub 官方 SHA-256 校验值…", ja: "GitHub 公式 SHA-256 を検証中…", en: "Checking official GitHub SHA-256 checksum…")
+        case .unpackingAndVerifying:
+            return L("正在解压 .zip 并验证签名与完整性…", ja: "アーカイブを展開しコード署名を検証中…", en: "Unpacking archive & verifying code signature…")
+        case .switchingToAPIRoute:
+            return L("保留已下载进度，通过 api.github.com 续传…", ja: "取得済みデータを保持し api.github.com で再開中…", en: "Resuming existing bytes via api.github.com…")
+        case .retrying, .downloading:
+            var parts: [String] = []
+            if total > 0 {
+                let pct = min(100, Int((Double(done) * 100.0 / Double(total)).rounded()))
+                parts.append("\(pct)%")
+                parts.append("\(formatByteCount(done)) / \(formatByteCount(total))")
+            } else if done > 0 {
+                parts.append(formatByteCount(done))
+            }
+            if speed >= 1024 {
+                parts.append("\(formatByteCount(Int64(speed)))/s")
+            }
+            return parts.isEmpty ? L("正在建立加密连接…", ja: "HTTPS 接続を確立中…", en: "Establishing HTTPS connection…") : parts.joined(separator: " · ")
+        }
+    }
+
+    private func renderKindKey(for updateState: AppUpdateState) -> String {
+        switch updateState {
+        case .idle, .checking: return "checking"
+        case .upToDate(let v, _): return "upToDate:\(v)"
+        case .available(let r): return "available:\(r.version):\(r.checksumTrustedByGitHub):\(currentUpdateStuckReason().map { "\($0)" } ?? "ok")"
+        case .downloading(let r, _, _, _, _): return "downloading:\(r.version)"
+        case .readyToInstall(let r, _, _): return "ready:\(r.version)"
+        case .installing(let r): return "installing:\(r.version)"
+        case .failed(let msg, let r, let m, let rd): return "failed:\(msg):\(r?.version ?? ""):\(m ?? ""):\(rd)"
+        }
+    }
+
+    private func renderUpdateModal() {
+        let curState = updater.state
+        let kindKey = renderKindKey(for: curState)
+
+        // Smooth in-place progress bar update during active download (zero overlay flicker)
+        if case .downloading(_, let step, let done, let total, let speed) = curState,
+           updateModalActive,
+           updateModalRenderedKind == kindKey,
+           let bar = updateProgressBar,
+           let stepLbl = updateProgressStepLabel,
+           let detailLbl = updateProgressDetailLabel {
+            stepLbl.stringValue = step.localizedLabel
+            detailLbl.stringValue = formatDownloadDetail(step: step, done: done, total: total, speed: speed)
+            if case .downloading = step, total > 0 {
+                if bar.isIndeterminate {
+                    bar.stopAnimation(nil)
+                    bar.isIndeterminate = false
+                }
+                bar.maxValue = Double(total)
+                bar.doubleValue = Double(min(done, total))
+            } else if !bar.isIndeterminate {
+                bar.isIndeterminate = true
+                bar.startAnimation(nil)
+            }
+            return
+        }
+
+        let mirrorActive = !updater.mirrorPrefix.isEmpty
+        let mirrorBtnTitle = mirrorActive
+            ? L("镜像已启用", ja: "ミラー有効", en: "Mirror On")
+            : L("加速镜像", ja: "ミラー設定", en: "Mirror")
+
+        func attachAutoCheckAndMirrorRow(in body: FlippedView, y: CGFloat, modalW: CGFloat, includeSkipFor release: AppUpdateRelease? = nil) {
+            let checkBox = ClosureCheckBox(
+                title: L("启动时自动检查更新", ja: "起動時に自動確認", en: "Check on launch"),
+                on: updater.autoCheckEnabled
+            )
+            checkBox.onToggle = { [weak self] on in
+                self?.updater.autoCheckEnabled = on
+            }
+            body.place(checkBox, 22, y + 2, 186, 20)
+
+            var rightX = modalW - 22
+            if let release {
+                let skipTitle = L("忽略此版本", ja: "スキップ", en: "Skip Version")
+                let skipW: CGFloat = AppLanguageManager.current == .en ? 92 : 84
+                let skipBtn = ClosureSmallButton(title: skipTitle) { [weak self] in
+                    self?.updater.skipCurrentAvailableVersion()
+                    self?.dismissOverlay()
+                }
+                skipBtn.toolTip = L("不再在主界面顶部提醒 v\(release.version)", ja: "v\(release.version) の通知バッジを非表示にします", en: "Hide header update pill for v\(release.version)")
+                rightX -= skipW
+                body.place(skipBtn, rightX, y, skipW, 24)
+                rightX -= 8
+            }
+
+            let mirrorW: CGFloat = mirrorActive ? 98 : 88
+            let mirrorBtn = ClosureSmallButton(
+                title: mirrorBtnTitle,
+                symbol: mirrorActive ? "checkmark.circle.fill" : "network",
+                toolTip: L("可选：配置自备 https:// GitHub 加速镜像前缀（留空直连）", ja: "任意：カスタム https:// GitHub ミラーを設定（空欄で直結）", en: "Optional: configure a custom https:// GitHub mirror prefix")
+            ) { [weak self] in
+                self?.showUpdateMirrorModal()
+            }
+            rightX -= mirrorW
+            body.place(mirrorBtn, rightX, y, mirrorW, 24)
+        }
+
+        let modalW: CGFloat = 468
+        switch curState {
+        case .idle, .checking:
+            let body = presentPopover(width: modalW, height: 214)
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+            let emblem = NSImageView()
+            emblem.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath.circle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 36, weight: .medium))
+            emblem.contentTintColor = .controlAccentColor
+            body.place(emblem, (modalW - 44) / 2, 24, 44, 44)
+            GlassMotion.breathe(emblem.layer, active: true)
+            body.addText(L("正在检查新版本…", ja: "アップデートを確認中…", en: "Checking for Updates…"), 24, 78, modalW - 48, 24, size: 17, weight: .semibold)
+            body.addText(
+                L("当前版本 v\(updater.currentVersion) · 正在连接 GitHub Releases", ja: "現在 v\(updater.currentVersion) · GitHub Releases へ接続中", en: "Current v\(updater.currentVersion) · Checking GitHub Releases"),
+                24, 108, modalW - 48, 22, size: 12.5, secondary: true
+            )
+            body.place(LaunchActionButton(L("关闭", ja: "閉じる", en: "Close")) { [weak self] _ in
+                self?.dismissOverlay()
+            }, (modalW - 136) / 2, 158, 136, 34)
+
+        case .upToDate(let currentVer, _):
+            let body = presentPopover(width: modalW, height: 238)
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+            let emblem = NSImageView()
+            emblem.image = NSImage(systemSymbolName: "checkmark.seal.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 36, weight: .medium))
+            emblem.contentTintColor = .systemGreen
+            body.place(emblem, (modalW - 44) / 2, 20, 44, 44)
+            body.addText(
+                L("已是最新版本 v\(currentVer)", ja: "最新バージョンです（v\(currentVer)）", en: "You're Up to Date (v\(currentVer))"),
+                22, 72, modalW - 44, 24, size: 17, weight: .semibold
+            )
+            body.addText(
+                L("当前已运行 GitHub 最新正式版，所有配置与还原备份均完好。", ja: "GitHub の最新リリースを使用中です。", en: "Running the latest official GitHub release."),
+                22, 102, modalW - 44, 24, size: 12.5, secondary: true
+            )
+            attachAutoCheckAndMirrorRow(in: body, y: 144, modalW: modalW)
+            body.place(LaunchActionButton(L("重新检查", ja: "再確認", en: "Check Again")) { [weak self] _ in
+                self?.updater.checkForUpdates(silent: false)
+            }, 34, 184, 190, 34)
+            body.place(LaunchActionButton(L("好的", ja: "OK", en: "OK"), primary: true) { [weak self] _ in
+                self?.dismissOverlay()
+            }, 244, 184, 190, 34)
+
+        case .available(let release):
+            let stuck = currentUpdateStuckReason()
+            let body = presentPopover(width: modalW, height: 336)
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+
+            let emblem = NSImageView()
+            emblem.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 32, weight: .semibold))
+            emblem.contentTintColor = .systemBlue
+            body.place(emblem, 20, 16, 40, 40)
+
+            body.addText(
+                L("发现新版本 v\(release.version)", ja: "新バージョン v\(release.version)", en: "Update Available · v\(release.version)"),
+                68, 15, modalW - 104, 24, size: 17, weight: .bold, alignment: .left
+            )
+            var metaParts = ["v\(updater.currentVersion) → v\(release.version)"]
+            if let sz = release.zipAsset?.size, sz > 0 { metaParts.append(formatByteCount(sz)) }
+            if release.checksumTrustedByGitHub {
+                metaParts.append(L("SHA-256 校验", ja: "SHA-256 検証", en: "SHA-256 Verified"))
+            } else {
+                metaParts.append(L("经镜像探测", ja: "ミラー検出", en: "Mirror Discovery"))
+            }
+            let subLbl = body.addText(metaParts.joined(separator: " · "), 68, 40, modalW - 92, 18, size: 11.5, secondary: true, alignment: .left)
+            subLbl.lineBreakMode = .byTruncatingTail
+            subLbl.maximumNumberOfLines = 1
+
+            if let stuck {
+                let warnCard = FeedbackCardView(cornerRadius: 12, tone: .neutral)
+                body.place(warnCard, 20, 68, modalW - 40, 74)
+                let warnText = NSTextField(wrappingLabelWithString: stuck.localizedGuidance)
+                warnText.font = .systemFont(ofSize: 11.5, weight: .medium)
+                warnText.textColor = .systemOrange
+                warnText.isSelectable = false
+                warnCard.place(warnText, 12, 10, modalW - 64, 54)
+
+                let scroll = body.place(NSScrollView(), 20, 150, modalW - 40, 78)
+                let tv = makeDocumentTextView(in: scroll)
+                tv.font = .systemFont(ofSize: 11.5)
+                tv.string = release.notes.isEmpty
+                    ? L("点击下方前往发布页下载新版 DMG，拖入「应用程序」文件夹即可自动更新。", ja: "リリースページから最新版 DMG をダウンロードし、「アプリケーション」へ配置してください。", en: "Download the latest DMG from GitHub and move it to /Applications.")
+                    : release.notes
+            } else if !release.checksumTrustedByGitHub {
+                let warnCard = FeedbackCardView(cornerRadius: 12, tone: .neutral)
+                body.place(warnCard, 20, 68, modalW - 40, 160)
+                let warnText = NSTextField(wrappingLabelWithString: AppUpdateError.untrustedMirrorOnly.localizedDescription)
+                warnText.font = .systemFont(ofSize: 12, weight: .regular)
+                warnText.textColor = .systemOrange
+                warnText.isSelectable = false
+                warnCard.place(warnText, 14, 16, modalW - 68, 128)
+            } else {
+                let scroll = body.place(NSScrollView(), 20, 68, modalW - 40, 160)
+                scroll.wantsLayer = true
+                scroll.layer?.cornerRadius = 10
+                scroll.layer?.cornerCurve = .continuous
+                let tv = makeDocumentTextView(in: scroll)
+                tv.font = .systemFont(ofSize: 12)
+                tv.string = release.notes.isEmpty
+                    ? L("本次版本包含功能改进与问题修复，已完成 SHA-256 发布校验。", ja: "このリリースには機能改善と不具合修正が含まれています。", en: "This release includes improvements and bug fixes.")
+                    : release.notes
+            }
+
+            attachAutoCheckAndMirrorRow(in: body, y: 238, modalW: modalW, includeSkipFor: release)
+
+            if let stuck {
+                if stuck == .translocated || stuck == .readOnlyVolume {
+                    body.place(LaunchActionButton(L("打开「应用程序」", ja: "アプリフォルダを開く", en: "Open Applications"), symbol: "folder") { [weak self] _ in
+                        self?.openExternalURL("file:///Applications")
+                    }, 22, 280, 198, 34)
+                    body.place(LaunchActionButton(L("前往发布页下载", ja: "リリースページを開く", en: "Open Release Page"), symbol: "safari", primary: true) { [weak self] _ in
+                        self?.openExternalURL(release.releasePageURL)
+                        self?.dismissOverlay()
+                    }, 232, 280, 214, 34)
+                } else {
+                    body.place(LaunchActionButton(L("关闭", ja: "閉じる", en: "Close")) { [weak self] _ in
+                        self?.dismissOverlay()
+                    }, 22, 280, 198, 34)
+                    body.place(LaunchActionButton(L("前往发布页下载", ja: "リリースページを開く", en: "Open Release Page"), symbol: "safari", primary: true) { [weak self] _ in
+                        self?.openExternalURL(release.releasePageURL)
+                        self?.dismissOverlay()
+                    }, 232, 280, 214, 34)
+                }
+            } else if !release.checksumTrustedByGitHub {
+                body.place(LaunchActionButton(L("前往发布页下载", ja: "リリースページを開く", en: "Open Release Page"), symbol: "safari") { [weak self] _ in
+                    self?.openExternalURL(release.releasePageURL)
+                    self?.dismissOverlay()
+                }, 22, 280, 200, 34)
+                body.place(LaunchActionButton(L("直连 GitHub 重试", ja: "GitHub 直結で再試行", en: "Retry Direct"), symbol: "arrow.clockwise", primary: true) { [weak self] _ in
+                    self?.updater.checkForUpdates(silent: false, bypassMirror: true)
+                }, 234, 280, 212, 34)
+            } else {
+                body.place(LaunchActionButton(L("浏览器下载", ja: "ブラウザで開く", en: "Release Page"), symbol: "safari") { [weak self] _ in
+                    self?.openExternalURL(release.releasePageURL)
+                    self?.dismissOverlay()
+                }, 22, 280, 176, 34)
+                body.place(LaunchActionButton(L("立即下载并更新", ja: "ダウンロードして更新", en: "Download & Update"), symbol: "arrow.down.circle.fill", primary: true) { [weak self] _ in
+                    self?.updater.startDownloadAndStage(release: release)
+                }, 210, 280, 236, 34)
+            }
+
+        case .downloading(let release, let step, let done, let total, let speed):
+            let body = presentPopover(width: modalW, height: 224, allowDismiss: false)
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+
+            let emblem = NSImageView()
+            emblem.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 32, weight: .semibold))
+            emblem.contentTintColor = .systemBlue
+            body.place(emblem, 20, 18, 40, 40)
+
+            body.addText(
+                L("正在更新至 v\(release.version)", ja: "v\(release.version) へ更新中", en: "Updating to v\(release.version)"),
+                68, 17, modalW - 92, 24, size: 17, weight: .bold, alignment: .left
+            )
+            let stepLbl = body.addText(step.localizedLabel, 68, 42, modalW - 92, 18, size: 12, secondary: true, alignment: .left)
+            stepLbl.lineBreakMode = .byTruncatingTail
+            stepLbl.maximumNumberOfLines = 1
+
+            let bar = NSProgressIndicator()
+            bar.style = .bar
+            bar.minValue = 0
+            if case .downloading = step, total > 0 {
+                bar.isIndeterminate = false
+                bar.maxValue = Double(total)
+                bar.doubleValue = Double(min(done, total))
+            } else {
+                bar.isIndeterminate = true
+                bar.startAnimation(nil)
+            }
+            body.place(bar, 24, 92, modalW - 48, 18)
+
+            let detailLbl = body.addText(
+                formatDownloadDetail(step: step, done: done, total: total, speed: speed),
+                24, 118, modalW - 48, 20, size: 11.5, secondary: true, alignment: .center
+            )
+            detailLbl.lineBreakMode = .byTruncatingTail
+            detailLbl.maximumNumberOfLines = 1
+
+            updateProgressBar = bar
+            updateProgressStepLabel = stepLbl
+            updateProgressDetailLabel = detailLbl
+
+            body.place(LaunchActionButton(L("取消下载", ja: "キャンセル", en: "Cancel")) { [weak self] _ in
+                self?.updater.cancelDownload()
+            }, (modalW - 148) / 2, 166, 148, 34)
+
+        case .readyToInstall(let release, _, _):
+            let body = presentPopover(width: modalW, height: 242)
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+
+            let emblem = NSImageView()
+            emblem.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 36, weight: .semibold))
+            emblem.contentTintColor = .systemGreen
+            body.place(emblem, (modalW - 44) / 2, 18, 44, 44)
+
+            body.addText(
+                L("v\(release.version) 已验证就绪", ja: "v\(release.version) の準備が完了", en: "v\(release.version) Ready to Install"),
+                22, 68, modalW - 44, 24, size: 17, weight: .bold
+            )
+            body.addText(
+                L(
+                    "已完成 SHA-256 完整性与代码签名校验。点击下方将原子替换并自动重启（现有设置与系统还原备份完整保留；选「稍后重启」也会在下次退出时自动更新）。",
+                    ja: "SHA-256 とコード署名検証が完了しました。下のボタンで自動置換して再起動します（設定やバックアップは保持されます）。",
+                    en: "SHA-256 & code signature verified. Click below to swap atomically and relaunch (settings & system backups preserved; choosing Later installs on quit)."
+                ),
+                24, 98, modalW - 48, 66, size: 12, secondary: true
+            )
+
+            body.place(LaunchActionButton(L("稍后重启", ja: "あとで再起動", en: "Later")) { [weak self] _ in
+                self?.dismissOverlay()
+            }, 24, 184, 188, 34)
+            body.place(LaunchActionButton(L("立即重启并更新", ja: "再起動して更新", en: "Restart & Update"), symbol: "arrow.clockwise.circle.fill", primary: true) { [weak self] _ in
+                self?.triggerInstallAndRestart()
+            }, 224, 184, 220, 34)
+
+        case .installing(let release):
+            showBusyModal(
+                title: L("正在安装 v\(release.version)…", ja: "v\(release.version) を適用中…", en: "Installing v\(release.version)…"),
+                detail: L("正在安全替换应用包并准备自动重新打开…", ja: "アプリを安全に置換し再起動を準備中…", en: "Replacing app bundle safely and preparing relaunch…")
+            )
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+
+        case .failed(let message, let release, _, let canRetryDirect):
+            let body = presentPopover(width: modalW, height: 266)
+            updateModalActive = true
+            updateModalRenderedKind = kindKey
+
+            let emblem = NSImageView()
+            emblem.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 34, weight: .medium))
+            emblem.contentTintColor = .systemOrange
+            body.place(emblem, (modalW - 44) / 2, 16, 44, 42)
+
+            body.addText(L("自动更新未完成", ja: "アップデートに失敗しました", en: "Update Failed"), 22, 62, modalW - 44, 24, size: 17, weight: .semibold)
+            body.addText(message, 24, 90, modalW - 48, 72, size: 12, secondary: true)
+
+            attachAutoCheckAndMirrorRow(in: body, y: 172, modalW: modalW)
+
+            let releaseURL = release?.releasePageURL ?? AppUpdateClient.releasesPageURL
+            body.place(LaunchActionButton(L("前往发布页", ja: "リリースページ", en: "Releases Page"), symbol: "safari") { [weak self] _ in
+                self?.openExternalURL(releaseURL)
+                self?.dismissOverlay()
+            }, 24, 212, 188, 34)
+
+            if canRetryDirect {
+                body.place(LaunchActionButton(L("直连 GitHub 重试", ja: "GitHub 直結で再試行", en: "Retry Direct"), symbol: "arrow.clockwise", primary: true) { [weak self] _ in
+                    guard let self else { return }
+                    if let release {
+                        self.updater.startDownloadAndStage(release: release, bypassMirror: true)
+                    } else {
+                        self.updater.checkForUpdates(silent: false, bypassMirror: true)
+                    }
+                }, 224, 212, 220, 34)
+            } else {
+                body.place(LaunchActionButton(L("重试", ja: "再試行", en: "Retry"), symbol: "arrow.clockwise", primary: true) { [weak self] _ in
+                    guard let self else { return }
+                    if let release {
+                        self.updater.startDownloadAndStage(release: release)
+                    } else {
+                        self.updater.checkForUpdates(silent: false)
+                    }
+                }, 224, 212, 220, 34)
+            }
+        }
+    }
+
+    private func showUpdateMirrorModal() {
+        let modalW: CGFloat = 468
+        let body = presentPopover(width: modalW, height: 228)
+        updateModalActive = false
+
+        body.addText(
+            L("配置 GitHub 加速镜像（可选）", ja: "GitHub ミラー設定（任意）", en: "Custom GitHub Mirror (Optional)"),
+            22, 18, modalW - 44, 24, size: 16.5, weight: .bold, alignment: .left
+        )
+        body.addText(
+            L(
+                "仅用于加速下载 GitHub 更新包，仍严格校验 GitHub 官方 SHA-256；留空即直连 GitHub。",
+                ja: "ダウンロード高速化のみに使用し、GitHub 公式 SHA-256 で厳格検証します。空欄で直結。",
+                en: "Used only to speed up GitHub archive downloads; GitHub's SHA-256 is still strictly verified. Leave blank for direct."
+            ),
+            22, 46, modalW - 44, 34, size: 11.5, secondary: true, alignment: .left
+        )
+
+        let field = NSTextField(string: updater.mirrorPrefix)
+        field.placeholderString = "https://mirror.example/"
+        field.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        field.bezelStyle = .roundedBezel
+        body.place(field, 22, 92, modalW - 44, 26)
+
+        let errorLbl = body.addText("", 22, 124, modalW - 44, 34, size: 11.5, alignment: .left)
+        errorLbl.textColor = .systemRed
+
+        body.place(LaunchActionButton(L("返回", ja: "戻る", en: "Back")) { [weak self] _ in
+            self?.openUpdateModal(triggerCheck: false)
+        }, 22, 174, 114, 34)
+        body.place(LaunchActionButton(L("恢复直连", ja: "直結に戻す", en: "Use Direct")) { [weak self] _ in
+            self?.updater.mirrorPrefix = ""
+            self?.openUpdateModal(triggerCheck: false)
+        }, 148, 174, 138, 34)
+        body.place(LaunchActionButton(L("保存", ja: "保存", en: "Save"), primary: true) { [weak self] _ in
+            guard let self else { return }
+            switch AppUpdateMirror.normalizeAndValidate(field.stringValue) {
+            case .success(let normalized):
+                self.updater.mirrorPrefix = normalized
+                self.openUpdateModal(triggerCheck: false)
+            case .failure(let err):
+                errorLbl.stringValue = err.localizedDescription
+            }
+        }, 298, 174, 148, 34)
+        window.makeFirstResponder(field)
+    }
+
+    private func triggerInstallAndRestart() {
+        guard !busyOperation else { NSSound.beep(); return }
+        updater.installAndRestart { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                self.terminatingForUpdate = true
+                #if !LAUNCHPAD_TEST
+                NSApp.terminate(nil)
+                #endif
+            case .failure:
+                if !self.updateModalActive {
+                    self.openUpdateModal(triggerCheck: false)
+                }
             }
         }
     }

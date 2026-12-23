@@ -5,6 +5,10 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **新增参考 Magpie（`yetone/magpie`）工程实践的应用内自动更新功能（纯 Swift/AppKit 零三方依赖、中/日/英三语液态玻璃弹窗）**：
+  - **多通道新版本探测与强校验下载**：优先请求 `api.github.com/repos/yushu-ing/MacOverseas/releases/latest`（直接获取 GitHub 原生 `sha256` 资产摘要与 API 资产通道），限流时自动降级 `github.com/.../releases/latest` 重定向 + `SHA256.txt`；下载支持 HTTP `Range` 断点续传、30s 空闲卡死熔断重试、429/5xx 自动切换 `api.github.com` 资产通道，以及可选用户自备 `https://` 镜像加速前缀（零硬编码第三方镜像，仍严格按 GitHub 官方 SHA-256 校验，仅镜像探测无 GitHub 官方哈希时拒绝盲装）；
+  - **Magpie 级 macOS 原子替换、安全校验与防失联重启**：解压后即刻重命名为无 `.app` 后缀的 `payload` 并通知 `lsregister -u` 防 Spotlight 幽灵残留（规避 Magpie #3965）；安装前强校验 `CFBundleIdentifier`、版本、`MacLocationHelper`/`MacQwenBridgeHelper` 存在性、`codesign --verify --deep --strict --all-architectures` 及 `TeamIdentifier` 防降级，通过后再清 `com.apple.quarantine`；采用 APFS/HFS+ `renamex_np(RENAME_SWAP)` 单系统调用原子互换，旧包暂存同卷 `.macoverseas-old/<slot>` 防 macOS 13+ `syspolicyd` 杀子进程（规避 Magpie #2362/#4983/#8280），下次启动由 `lsof` 确认无进程占用后自动清理；目录无写权限时优雅回退 `osascript` 管理员授权并带失败回滚，运行在只读 DMG 或 `AppTranslocation` 时清晰提示先拖入「应用程序」；通过 `posix_spawn(POSIX_SPAWN_SETSID)` + 管道握手确认独立会话重启脚本就绪后再退出，内置 `open -n` 多轮退避重试与直启回退；
+  - **零打扰液态玻璃 UI 入口**：保持 `700×396` 主窗体与顶栏 6 枚胶囊零膨胀，启动 5 秒后静默检查（每 6 小时周期复查，可在弹窗内开关），仅发现新版时在状态胶囊旁浮出轻量 `新版本 vX.Y.Z` / `重启更新` 胶囊（支持忽略当前版本），并在菜单栏与「更多 `…`」菜单提供 **`检查更新…（⌘U）`** 与完整进度/日志/镜像配置弹窗；已就绪且目录可写时选「稍后重启」也会在下次正常退出时静默完成替换。
 - **将 X（`@yushubot`）运营 Loop 从 `MacOverseas` 独立迁出为工作室级「宇数DevRel · X 运营 Loop」**：停用本仓库名下的 Loop 2 Webhook 与 `com.yushu.macoverseas-x-gate`，在 `~/.yushu/x-ops/` 建立完全脱离 `MacOverseas` 的工作室级 X 运营门控、独立 Webhook（挂在 `No project`）与多项目公开产品映射，同步更新 `AGENTS.md` 与 `Tools/loop/README.md`，使 `MacOverseas` 专注 GitHub/公众号维护（Loop 1）与每日审计（Loop 3）。
 - **上线面向 AI 搜索与开源选品的白帽 GEO（Generative Engine Optimization）体系**：
   - **补齐 GitHub 仓库元数据召回盲区**：更新仓库 `Description`（自然补入「Siri 大模型」「免关 SIP」「国行 Apple 智能」「iCloud Private Relay」「China/Global Mac」等实测缺口词），并在保留组织分类标签 `cat-app` 的前提下将冗余宽泛词 `mac` 替换为高意图 `macos-utility`；
@@ -19,6 +23,10 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 等长微调 `Sources/LaunchpadLogic.swift` 中 `maps.step2` 的高德缓存提示短句（中/日/英三语），补充点明重启后代理晚启动也会触发残留高德缓存、开好 TUN 点下方免密码重置即可（不增控件、不增高）。
 
 ### 修改内容
+- `Sources/AppUpdater.swift`（新增，`HIGH-RISK`）：实现 SemVer 比较、`https://` 镜像校验、GitHub Releases API/重定向/SHA256.txt 多路探测、断点续传与 30s 断流重试下载器、无 `.app` 暂存与全架构验签、`renamex_np(RENAME_SWAP)` 原子替换与管理员提权回退、`.macoverseas-old` 退休清理、`POSIX_SPAWN_SETSID` 独立会话重启器及状态机协调器。
+- `Sources/main.swift`：接入启动 5 秒静默检查、退出静默安装、状态行防重叠更新胶囊、菜单栏与「更多」菜单 `⌘U` 检查更新入口，以及中/日/英三语液态玻璃更新与镜像配置弹窗。
+- `build.sh`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：将 `Sources/AppUpdater.swift` 纳入编译链，补齐 SemVer/镜像/JSON/SHA-256、真实临时签名包 `renamex_np` 原子互换与安全拒装回归，及三语头部防重叠/弹窗按钮零截断单测。
+- `README.md`、`README.en.md`、`README.ja.md`：在三语「网络请求与隐私说明」中完整披露 GitHub Releases 更新检查/下载及可选自备 `https://` 镜像与 SHA-256 强制校验规则。
 - `docs/llms.txt`、`docs/robots.txt`、`docs/sitemap.xml`（新增）及 `docs/index.html`：新增 AI 检索专用 `llms.txt`、爬虫策略、站点地图及 `SoftwareApplication` / `FAQPage` JSON-LD 结构化数据。
 - `README.md`、`README.en.md`、`README.ja.md`：在折叠区新增中/英/日三语「场景速查与同类方案对比」及 `llms.txt` 入口；同步调整中/日首屏排版动线、顶栏网页指南直链、三联预览图与重启持久化 FAQ。
 - `.github/ISSUE_TEMPLATE/bug_report.yml`、`.github/ISSUE_TEMPLATE/config.yml`（`HIGH-RISK`）：新增中英双语结构化 Issue 排障表单与快速分流入口。
@@ -27,9 +35,11 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 - `CHANGELOG.md`：记录本轮 GEO 结构化优化、主页更新与文档留档。
 
 ### 原因与踩坑
+- 此前应用完全依赖用户手动前往 GitHub Releases 下载覆盖升级，缺少应用内更新提示与一键原地替换闭环；参考 `yetone/magpie` 的实战踩坑经验（#3965 Spotlight 幽灵应用、#2362/#4983 macOS 13 删除运行中可执行体导致 `syspolicyd` 杀重启子进程、#8280 固定槽位防权限反复弹窗、LaunchServices `-600` 重试与 `api.github.com` 资产通道防 504），并避开 Swift 中 `Darwin.statfs` 同名冲突改用原生 `URLResourceKey.volumeIsReadOnlyKey`，在零第三方依赖下实现生产级安全自更新。
 - 社区反馈「重启 Mac 后要重新弄，连之前靠魔法的功能也要重弄」；逐项核查持久化机制与实机日志后确认底层配置本身未丢失，主因是部分代理客户端重启后未自启或自动关闭 TUN（触发多项瓷砖变橙），以及开机至 TUN 启动空窗期 `geod` 直连国内将 `ActiveTileGroup.pbd` 刷回高德国内服。按产品极简克制红线，不在免 SIP 场景新增后台常驻，也不在无复现日志前盲改 `HIGH-RISK` kext 脚本，而是通过三语 FAQ 与 1 句等长提示直指根因。
 
 ### 验证方式
+- 运行 `bash build.sh /tmp/MacOverseas-verify.app`（27 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad/自动更新 `renamex_np` 原子互换与三语零截断单测 + Universal 2 编译验签零警告）、`SKIP_DMG_LAYOUT=1 bash Tools/package.sh /tmp/MacOverseas-pkg-verify`（Universal 2 DMG/ZIP/SHA-256 打包）与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全量绿灯。
 - 校验 `docs/index.html` JSON-LD、`docs/sitemap.xml` XML 与 `docs/llms.txt` 格式无误，运行 `bash build.sh /tmp/MacOverseas-verify.app`（全量规则同步、核心/Swift↔JS/QwenBridge/Launchpad 三语零截断单测与 Universal 2 验签）及 `python3 Tools/loop/audit_repo.py --ci` 全量通过。
 
 ---

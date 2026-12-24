@@ -88,7 +88,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 |---|---|---|---|
 | **Siri AI / Apple Intelligence** | **Apple シリコン限定（Intel 不可）** + **macOS 15.1+**（日本語 / 中国語は **15.4+**） | 中国本土版 `CH/A` は内蔵 `enableMacosAI` で `LL/A` 偽装 + 内蔵海外位置ロック + 海外 Apple Account + プロキシ TUN/PCC | 中国本土版のみ一部調整（海外版は不要） |
 | **Siri ChatGPT 拡張機能** | **Apple シリコン限定（Intel 不可）** + **macOS 15.2+** | Apple Intelligence 前提 + OpenAI 対応地域ノード（香港・中国本土を回避）+ プロセス TUN 経由 | 同上 |
-| **Siri で任意モデル** | **Apple シリコン限定** + **macOS 27.3+ 中国本土 Qwen トラック** | SIP 不要のローカルブリッジで macOS 27.3+ 中国版 Qwen 拡張を **Claude / DeepSeek / GPT / Gemini / 任意の OpenAI・Anthropic 互換モデル**へリアルタイム SSE 接続。**サインイン 2 モード対応**：中国の `+86` 電話番号不要の「ワンクリックローカル認証」と公式 Qwen 透過ログインの両方に対応（中国地域トラックが必要なため海外機能とのトレードオフあり・詳細は下の FAQ 参照） | **SIP 無効化不要** |
+| **Siri で任意モデル** | **Apple シリコン限定** + **macOS 27.3（`26C62`）中国本土 Qwen トラック**（`27.3.1+` は OS 側で制限） | SIP 不要のローカルブリッジで macOS 27.3 中国版 Qwen 拡張を **Claude / DeepSeek / GPT / Gemini / 任意の OpenAI・Anthropic 互換モデル**へリアルタイム SSE 接続。**サインイン 2 モード対応**：中国の `+86` 電話番号不要の「ワンクリックローカル認証」と公式 Qwen 透過ログインの両方に対応（**注：`macOS 27.3.1 (26C91)+` では `Anvil` が内蔵システムルート証明書を強制するため、ローカル CA ブリッジはサインイン・Siri 応答とも拒否されます**・詳細は下の FAQ 参照） | **SIP 無効化不要** |
 | **Apple News & News+** | macOS 13+ | 内蔵エンジンで米国位置＆地域へワンクリック切替（日本語/中国語 UI 維持）+ US/GB/CA/AU 出口検証 | **SIP 無効化不要** |
 | **海外版 Apple マップ & 3D** | macOS 13+ | 内蔵エンジンでサンフランシスコへ切替し海外サーバー・3D 建築・Look Around・海外乗換を有効化（高徳ロゴ除去） | **SIP 無効化不要** |
 | **Spotlight 検索 & 海外天気** | macOS 13+ | システム地域と `countryd` を海外へ切替 + `*.smoot.apple.com` を海外プロキシ経由 | **SIP 無効化不要** |
@@ -123,8 +123,11 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 ## よくある質問（FAQ）
 
 <details>
-<summary>クリックして展開：よくあるトラブル・技術解説（中国電話番号なしでの Qwen 認証 / 海外版 ChatGPT 直接置換の技術課題とコントリビューター募集 / Apple News の Feed Unavailable / ChatGPT サインイン失敗 / 再起動後にやり直しが必要か / 日本版 Mac の安全性と常駐 / 「詳細…」が表示されない / 旧ロック uchg 解除失敗 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
+<summary>クリックして展開：よくあるトラブル・技術解説（macOS 27.3.1+ での Qwen ブリッジ制限 / 中国電話番号なしでの Qwen 認証 / 海外版 ChatGPT 直接置換の技術課題とコントリビューター募集 / Apple News の Feed Unavailable / ChatGPT サインイン失敗 / 再起動後にやり直しが必要か / 日本版 Mac の安全性と常駐 / 「詳細…」が表示されない / 旧ロック uchg 解除失敗 / 外付け起動ディスク / シリアル・保証 / タイムゾーン / OS 更新）</summary>
 
+- **`macOS 27.3.1 (26C91)` 以降へアップデート後、「Siri で任意モデル（Qwen ブリッジ）」でサインイン失敗（Code 4）または Siri が「利用不可」になる場合は？**  
+  - **確認済みの OS 仕様変更（#35）**：2026 年 12 月 21 日配信の `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` から、`com.apple.anvil`（`HTTPClient`）が **OS 内蔵の読み取り専用ルート証明書（System Root）にアンカーされた TLS 証明書チェーンのみ許可**する検証を追加しました（`Rejecting TLS chain not anchored to a system root` / `-999`）。ローカル CA がキーチェーンで信頼済みでも、トークン交換（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）とログイン後の Siri 応答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）の両方が OS 側で拒否されます。
+  - **対応方針**：内蔵システムルート証明書は SSV と SIP で保護されており、**SIP を有効のままアプリ更新で回避することはできません**（SIP 不要 Qwen ブリッジは `macOS 27.3 (26C62)` のみ対応）。① `27.3.1+` で導入済みの場合は **「安全な復元（`⌘0`）」** または管理画面の **「停止・完全削除」** で公式 Qwen へ戻してください；② `27.3.1` には BoringSSL 脆弱性（`CVE-2026-114015`）等の修正が含まれるため **ダウングレードは非推奨** です；③ 中国本土版 Apple シリコン Mac で海外 AI を使う場合は「Apple Intelligence」内蔵の `RegionSpoof` 解除ルートをご利用ください。
 - **中国の `+86` 電話番号がなくても「Siri で任意モデル」を使えますか？海外版 Mac での暫定手順は？**  
   - **2 モード対応サインイン**：SIP 不要の Qwen ブリッジ起動中にシステム設定で「Qwen にサインイン」を押すと、ローカル選択画面が表示されます。**中国の電話番号がない方（海外ユーザー含む）**は **「電話番号不要・ワンクリックローカル認証」** を選ぶだけでローカル完結（Alibaba への送信ゼロ）で認証完了します。**中国の電話番号をお持ちの方**は下の **「公式 Qwen でサインイン」** から従来の透過ログインも利用できます。
   - **海外版 Mac（`J/A`・`LL/A` 等）での SIP 不要な暫定手順（macOS 27.3+）**：macOS 27.3 の `OSEligibility`（`ChinaPolicy`）仕様上、`countryd` を `CN` にロックし「メディアと購入」の請求地域を `CN`（またはサインアウト状態）にして再起動すると Qwen トラックへ移行でき（英語システム `en-US` 等は公式ホワイトリスト対応）、上記の電話番号不要ローカル認証で任意モデルを利用可能です。**注意点**：中国トラック滞在中は Apple News・海外版マップ・純正 ChatGPT が利用できなくなり、海外 App Store へ再ログインすると海外トラックへ戻ります。

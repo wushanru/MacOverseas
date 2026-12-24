@@ -1900,6 +1900,89 @@ import QuartzCore
             fatalError("expected English localized portConflict outcome")
         }
 
+        // Issue #35: macOS 27.3.1 (26C91)+ Anvil System Root TLS enforcement gating across zh/ja/en (uninstalled + installed cleanup + overseas/Intel untouched)
+        let snap2731CH = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            osVersionString: "Version 27.3.1 (Build 26C91)",
+            kextDisabled: false,
+            eligibility: qwenCHLocked.eligibility
+        )
+        let snap2731Installed = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            osVersionString: "Version 27.3.1 (Build 26C91)",
+            kextDisabled: false,
+            eligibility: qwenCHLocked.eligibility,
+            qwenBridge: healthyBridge,
+            systemQwenExtension: .enabled
+        )
+        let snap2731Overseas = makeSnapshot(
+            region: .nativeOverseas(code: "LL/A"),
+            osVersionString: "Version 27.3.1 (Build 26C91)"
+        )
+        let snap2731Intel = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            isArm64: false,
+            osVersionString: "Version 27.3.1 (Build 26C91)",
+            eligibility: qwenCHLocked.eligibility
+        )
+        precondition(LaunchpadState(snapshot: snap2731Overseas, manualConfirmed: []).status(forTile: .qwenBridge) == .bridgeNotNeeded, "27.3.1 overseas Mac must remain bridgeNotNeeded")
+        precondition(LaunchpadState(snapshot: snap2731Intel, manualConfirmed: []).status(forTile: .qwenBridge) == .bridgeOSOnly, "27.3.1 Intel Mac must remain bridgeOSOnly")
+
+        for (lang, blockedLbl, removeLbl, overseasBtnTitle, manageRemoveTitle, stopCleanupTitle, closeTitle, modalSubNeedle) in [
+            (AppLanguage.zhHans, "27.3.1 受限", "27.3.1 需清理", "改走海外解锁", "去停用并清理", "停用并彻底清理", "关闭", "拒绝本地 CA"),
+            (AppLanguage.ja, "27.3.1 制限", "27.3.1 要削除", "海外解除へ", "停止・削除へ", "停止・完全削除", "閉じる", "独自 CA を拒否"),
+            (AppLanguage.en, "27.3.1 Blocked", "Remove (27.3.1)", "Overseas Unlock", "Manage & Remove", "Stop & Remove", "Close", "blocks local CAs"),
+        ] {
+            AppLanguageManager.withLanguage(lang) {
+                // (a) Uninstalled 27.3.1 CH/A: calm blocked badge, no route guide pill, no 3-card bridge chooser, overseas CTA fits cleanly
+                app.apply(snapshot: snap2731CH, confirmed: [])
+                rootView.layoutSubtreeIfNeeded()
+                precondition(tiles[2].status == .bridgeOSBlocked(installed: false) && tiles[2].status?.label == blockedLbl, "27.3.1 uninstalled CH/A tile must show \(blockedLbl) in \(lang)")
+                precondition(app.state?.shouldOfferAIRouteGuide == false, "27.3.1 CH/A must disable shouldOfferAIRouteGuide in \(lang)")
+                precondition(tiles[0].status == .remaining(1), "27.3.1 CH/A Apple Intelligence tile must use standard remaining(1), not overseasRemaining, in \(lang)")
+                let batch2731 = app.state?.buildAIHandoff(for: nil) ?? ""
+                precondition(!batch2731.contains("免 SIP 千问桥接") && !batch2731.contains("Zero-SIP Qwen Bridge") && !batch2731.contains("SIP 不要ブリッジを使用"), "27.3.1 batch AI handoff must not recommend blocked QwenBridge in \(lang)")
+                tiles[2].performClick(nil)
+                guard let blockedBody = app.overlay?.body,
+                      let goOverseasBtn = findButton(overseasBtnTitle, inside: blockedBody),
+                      let dismissBtn = findButton(closeTitle, inside: blockedBody) else {
+                    fatalError("27.3.1 blocked notice missing expected buttons in \(lang)")
+                }
+                for b in [goOverseasBtn, dismissBtn] {
+                    let f = b.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+                    let tw = ceil((b.title as NSString).size(withAttributes: [.font: f]).width)
+                    precondition(tw <= b.frame.width - 14, "27.3.1 blocked notice button truncated in \(lang): '\(b.title)' \(tw)px > \(b.frame.width - 14)px")
+                }
+                dismissBtn.performClick(nil)
+
+                // (b) Installed 27.3.1 CH/A (upgraded from 27.3): orange cleanup badge, AI/ChatGPT no longer falsely satisfied, modal warns cleanly without subtitle truncation
+                app.apply(snapshot: snap2731Installed, confirmed: ["gpt.step2"])
+                rootView.layoutSubtreeIfNeeded()
+                precondition(tiles[2].status == .bridgeOSBlocked(installed: true) && tiles[2].status?.label == removeLbl, "27.3.1 installed CH/A tile must show \(removeLbl) in \(lang)")
+                precondition(tiles[0].status != .bridgeCovered, "27.3.1 installed bridge must NOT mark Apple Intelligence as bridgeCovered in \(lang)")
+                precondition(tiles[1].status != .available, "27.3.1 installed bridge must NOT mark ChatGPT Extension as available in \(lang)")
+                tiles[2].performClick(nil)
+                guard let removeBody = app.overlay?.body,
+                      let manageBtn = findButton(manageRemoveTitle, inside: removeBody) else {
+                    fatalError("27.3.1 installed notice missing '\(manageRemoveTitle)' in \(lang)")
+                }
+                let mf = manageBtn.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+                let mtw = ceil((manageBtn.title as NSString).size(withAttributes: [.font: mf]).width)
+                precondition(mtw <= manageBtn.frame.width - 14, "27.3.1 manage button truncated in \(lang): '\(manageBtn.title)' \(mtw)px > \(manageBtn.frame.width - 14)px")
+                manageBtn.performClick(nil)
+                guard let modalBody = app.overlay?.body else { fatalError("expected QwenBridge modal from 27.3.1 cleanup notice in \(lang)") }
+                precondition(findButton(stopCleanupTitle, inside: modalBody) != nil, "27.3.1 QwenBridge modal must expose '\(stopCleanupTitle)' in \(lang)")
+                let modalFields = collectSubviews(of: NSTextField.self, inside: modalBody)
+                if let warnSub = modalFields.first(where: { $0.stringValue.contains(modalSubNeedle) }) {
+                    let neededW = ceil(warnSub.sizeThatFits(NSSize(width: 2000, height: 24)).width)
+                    precondition(neededW <= warnSub.frame.width + 2, "27.3.1 modal subtitle truncated in \(lang): \(neededW) > \(warnSub.frame.width)")
+                } else {
+                    fatalError("expected 27.3.1 warning subtitle containing '\(modalSubNeedle)' in \(lang)")
+                }
+                click(closeTitle)
+            }
+        }
+
         // Issue #10 follow-up: .needsRecoveryMode must surface gate-specific notice + View Log instead of silently looping back to the 3-step modal
         for (lang, guideBtnTitle, logBtnTitle, modalRetryTitle, closeTitle, summaryNeedle) in [
             (AppLanguage.zhHans, "查看恢复模式 3 步", "查看日志", "已完成上述 2 步？直接一键安装", "关闭", "3rd Party Kexts: Disabled"),

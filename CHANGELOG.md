@@ -5,10 +5,22 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **适配 `macOS 27.3.1 (26C91)+` `com.apple.anvil` 系统内置根证书强校验，拦截失效的免 SIP 千问桥接引导并新增一键清理提示（PR #36, Refs #35）**：
+  - 补齐 `SystemEnvironmentSnapshot.osPatchVersion` 与 `CompanionParsers.parseOSVersion` 三段版本号解析，新增 `isQwenBridgeBlockedByOS`（`>= 27.3.1`）与 `isQwenBridgeEffective`，确保 `macOS 27.3 (26C62)` 免 SIP 千问桥接行为零回归；
+  - 在 `macOS 27.3.1+` 国行千问轨下：未安装桥接时首页瓷砖显示 `27.3.1 受限`（中/日/英三语）并隐藏「路线怎么选」弹窗与三卡桥接引导，AI 交接提示词不再误导用户跳过恢复模式去装失效桥接；从 `27.3` 升级上来且已安装桥接的 Mac 则以橙色 `27.3.1 需清理` 提示停用清理以恢复原生千问，同时不再把 Apple 智能 / ChatGPT 扩展误判为已满足；
+  - 同步对齐「Apple 智能」版本选择弹窗与跨版本引导文案（三段版本号展示 `macOS 27.3.1` / `27.2.1`、明确标注免 SIP 千问桥接仅限 `27.3` 且 `27.3.1+` 已被系统拦截、点击 `27.3.1+` 提示的「改走海外解锁」跳过版本对比直入海外流程），并更新中/日/英三语 README、FAQ、`docs/llms.txt`、`docs/index.html` 与网页脱敏诊断分析器（`docs/engine.js`）。
 - **记录 Loop 1 增量游标防吞单错题本条目 `L-010`（PR #33，Loop 3 每日巡检复盘）**：复盘 Issue #27 在 `check → ack` 并发窗口被 `ack --refresh` 全量快照覆写吞单及后续 `keep_last` 截断/API 降级补丁，将安全 merge-refresh 防线沉淀进 `.agent/LESSONS.md`。
 
 ### 修改内容
-- `.agent/LESSONS.md`：新增 `L-010`（`loop-ops`，`["2026-12-22"]`，1/3）。
+- `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`、`Sources/LaunchpadViews.swift`、`Sources/main.swift`：新增 `osPatchVersion`、`isQwenBridgeBlockedByOS`、`isQwenBridgeEffective` 与 `.bridgeOSBlocked(installed:)` 状态流，为 `macOS 27.3.1+` 提供未装提示/已装清理引导、停止误导 AI 路线对比，同步对齐「Apple 智能」版本对比卡三段版本号与 `27.3.1+` 受限说明，并在脱敏报告追加 `OSBlocked=27.3.1+(AnvilSystemRoot)`。
+- `Tests/main.swift`、`Tests/LaunchpadTests.swift`（`HIGH-RISK`）：新增 `macOS 27.3 (26C62)` vs `27.3.1 (26C91)` / `27.4+` 零 `sudo` 回归单测及中/日/英三语瓷砖、弹窗按钮、版本对比卡与字幕零截断校验。
+- `README.md`、`README.ja.md`、`README.en.md`、`docs/llms.txt`、`docs/index.html`、`docs/engine.js`、`.agent/LESSONS.md`、`CHANGELOG.md`：同步三语兼容性说明、FAQ、网页诊断器规则与 `L-010` 错题本条目。
+
+### 原因与踩坑
+- 社区 Issue #35 在 `macOS 27.3.1 (26C91)` + SIP 开启环境实证对照确认：苹果在 `27.3.1` 的 `com.apple.anvil`（`HTTPClient`）中同时对登录（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）与已登录后问答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）强制要求 TLS 链锚定到系统内置只读根证书（`Rejecting TLS chain not anchored to a system root` / `-999`）；因旧代码仅解析 `major.minor` 版本号，导致 `27.3.1+` 用户仍看到「免 SIP 可用」或「运行中」并被 AI 引导撞墙。保留 SIP 前提下无法修改受 SSV 保护的 `SystemRootCertificates.keychain`，因此在应用层尽早检测版本拦截误导并引导清理或改走海外 `RegionSpoof` 路线，同时避免 `<27.3` 用户误以为升级至 `27.3.1+` 仍可用免 SIP 千问桥接。
+
+### 验证方式
+- 运行 `node --check docs/engine.js`、`python3 Tools/loop/audit_repo.py --ci`（`ok: true`）与 `SKIP_DMG_LAYOUT=1 bash Tools/package.sh`（28 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量 UI 含 `27.3.1+` 三语零截断单测 + Universal 2 验签与 `shasum -a 256 -c`）全量绿灯。
 
 ---
 

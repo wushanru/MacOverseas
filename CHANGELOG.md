@@ -2,8 +2,7 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased]
-
+## [1.4.2] - 2026-12-24
 ### 更新内容
 - **升级「关于作者」弹窗（`616×372` 紧凑适配 `700×396` 主窗）：新增全宽暖珀液态玻璃「宇数小店」支持横幅并升级宇数工作室简介**：
   - 在原有双卡与底部开源致谢之间新增全宽暖琥珀玻璃支持横幅 **`AboutShopBannerButton`**（**宇数小店** · `工作室自营 · 支持我们` · `shop.xiaoyu.ing` · 一站式 AI 周边与实用服务引导 · `逛逛小店 ↗`），与上方蓝色「宇数官网（`yushu.ing`）」冷暖区隔，支持中/日/英三语完整展示且零截断；

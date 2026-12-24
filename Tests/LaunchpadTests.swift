@@ -462,8 +462,8 @@ import QuartzCore
         let rootView = app.window.contentView!
         let tiles = (rootView as! LaunchpadBackdropView).grid.subviews.compactMap { $0 as? LaunchTileButton }
         precondition(tiles.count == 8, "home launchpad must render 8 tiles in 4x2 grid, got \(tiles.count)")
-        precondition(tiles[0].frame.minX == 28 && tiles[3].frame.maxX == 672, "4x2 tile grid must stay symmetric with 28px side margins")
-        precondition(tiles[0].frame.width == 152 && tiles[0].frame.height == 122, "4x2 tiles must use 152x122 geometry")
+        precondition(tiles[0].frame.minX == 28 && tiles[3].frame.maxX == 760, "4x2 tile grid must stay symmetric with 28px side margins")
+        precondition(tiles[0].frame.width == 171 && tiles[0].frame.height == 122, "4x2 tiles must use 171x122 geometry")
         precondition(tiles[4].frame.minY > tiles[0].frame.maxY, "second row must sit cleanly below first row")
         precondition(tiles[1].tileID == .chatgptExtension && tiles[2].tileID == .qwenBridge && tiles[2].tileID.tileCaption == "Siri 使用任何模型")
         precondition(!GlassMotion.enabled && tiles.allSatisfy { $0.status == .checking })
@@ -592,7 +592,7 @@ import QuartzCore
         precondition(findButton("已就绪，先用起来", inside: app.overlay!.body) != nil)
         click("已就绪，先用起来")
         precondition(app.overlay == nil && findButton("交给 AI 全搞定", inside: rootView)!.isHidden)
-        precondition(recoveryBtn.frame.maxX == 672, "recovery button aligns flush to right margin when batch AI is hidden")
+        precondition(recoveryBtn.frame.maxX == 760, "recovery button aligns flush to right margin when batch AI is hidden")
 
         // #21: a ready Mac defaults straight to the first relevant feature (never a disabled item or implicit full export).
         let proxyFeatures = ScenarioID.launchpadTiles.filter(\.needsProxyRules)
@@ -892,6 +892,7 @@ import QuartzCore
             findButton("纯净度 72 · 较纯净", inside: rootView)!,
             findButton("问题反馈", inside: rootView)!,
             findButton("鼓励作者", inside: rootView)!,
+            findButton("关于作者", inside: rootView)!,
             findButton("中文", inside: rootView)!,
             findButton("更多", inside: rootView)!,
         ]
@@ -912,6 +913,12 @@ import QuartzCore
             let availW = topPills[1].bounds.width - 20 - (topPills[1].image?.size.width ?? 0) - 5
             precondition(textW <= availW + 1, "Chinese cleanliness pill label truncated: '\(worstZhLabel)' needs \(textW)px > \(availW)px")
         }
+
+        // Homepage 关于作者 pill opens the 592x368 About & Studio modal directly in 1 click
+        click("关于作者")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 592 && app.overlay!.body.frame.height == 368, "Homepage 关于作者 pill must open 592x368 About modal directly")
+        click("关闭")
+        precondition(app.overlay == nil && findButton("关于作者", inside: rootView)!.isEnabled)
 
         click("问题反馈")
         precondition(app.overlay != nil)
@@ -952,6 +959,7 @@ import QuartzCore
             findButton("清浄度 72 · 良好", inside: rootView)!,
             findButton("お問合せ", inside: rootView)!,
             findButton("Starで応援", inside: rootView)!,
+            findButton("作者紹介", inside: rootView)!,
             findButton("日本語", inside: rootView)!,
             findButton("その他", inside: rootView)!,
         ]
@@ -1036,6 +1044,7 @@ import QuartzCore
             findButton("Purity 72 · Good", inside: rootView)!,
             findButton("Support", inside: rootView)!,
             findButton("Star Repo", inside: rootView)!,
+            findButton("About", inside: rootView)!,
             findButton("EN", inside: rootView)!,
             findButton("More", inside: rootView)!,
         ]
@@ -1316,7 +1325,7 @@ import QuartzCore
         let zhHeadingW = ceil((headingLabel.stringValue as NSString).size(withAttributes: [.font: headingLabel.font!]).width)
         precondition(zhHeadingW <= headingLabel.frame.width, "zh heading truncated: \(zhHeadingW) > \(headingLabel.frame.width)")
         precondition(headingLabel.frame.maxX + 8 <= recoveryBtn.frame.minX, "zh heading overlaps recovery button")
-        precondition(recoveryBtn.frame.maxX + 4 <= batch.frame.minX && batch.frame.maxX == 672, "zh header buttons misaligned")
+        precondition(recoveryBtn.frame.maxX + 4 <= batch.frame.minX && batch.frame.maxX == 760, "zh header buttons misaligned")
         for hdrBtn in [recoveryBtn, batch] {
             let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
             let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
@@ -1771,7 +1780,7 @@ import QuartzCore
         let jaBatchBtn = findButton("AI におまかせ", inside: rootView)!
         precondition(jaHeadingW <= jaHeadingLabel.frame.width, "ja heading truncated: \(jaHeadingW) > \(jaHeadingLabel.frame.width)")
         precondition(jaHeadingLabel.frame.minX + jaHeadingW + 8 <= jaRecBtn.frame.minX, "ja heading overlaps recovery button")
-        precondition(jaRecBtn.frame.maxX + 4 <= jaBatchBtn.frame.minX && jaBatchBtn.frame.maxX == 672, "ja header layout overlaps")
+        precondition(jaRecBtn.frame.maxX + 4 <= jaBatchBtn.frame.minX && jaBatchBtn.frame.maxX == 760, "ja header layout overlaps")
         for hdrBtn in [jaRecBtn, jaBatchBtn] {
             let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
             let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
@@ -1852,7 +1861,7 @@ import QuartzCore
         let enBatchBtn = findButton("Fix with AI", inside: rootView)!
         precondition(enHeadingW <= enHeadingLabel.frame.width, "en heading truncated: \(enHeadingW) > \(enHeadingLabel.frame.width)")
         precondition(enHeadingLabel.frame.minX + enHeadingW + 8 <= enRecBtn.frame.minX, "en heading overlaps recovery button")
-        precondition(enRecBtn.frame.maxX + 4 <= enBatchBtn.frame.minX && enBatchBtn.frame.maxX == 672, "en header layout overlaps")
+        precondition(enRecBtn.frame.maxX + 4 <= enBatchBtn.frame.minX && enBatchBtn.frame.maxX == 760, "en header layout overlaps")
         for hdrBtn in [enRecBtn, enBatchBtn] {
             let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
             let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
@@ -2331,7 +2340,7 @@ import QuartzCore
             precondition(pills.count == 2, "expected both routeGuideButton and updatePillButton visible at y=80 in \(lang), got \(pills.count)")
             let sortedPills = pills.sorted { $0.frame.minX < $1.frame.minX }
             precondition(sortedPills[0].frame.maxX + 4 <= sortedPills[1].frame.minX, "routeGuideButton and updatePillButton overlap in \(lang)")
-            precondition(sortedPills[1].frame.maxX <= 424, "updatePillButton overflows into recoveryButton zone in \(lang): maxX=\(sortedPills[1].frame.maxX)")
+            precondition(sortedPills[1].frame.maxX <= 512, "updatePillButton overflows into recoveryButton zone in \(lang): maxX=\(sortedPills[1].frame.maxX)")
             for pill in sortedPills {
                 let f = pill.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
                 let tw = ceil((pill.title as NSString).size(withAttributes: [.font: f]).width)

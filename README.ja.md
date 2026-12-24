@@ -267,6 +267,8 @@ shasum -a 256 MacOverseas-1.4.1-macOS-Universal.dmg
   </tr>
 </table>
 
+> **開発を応援する（Yushu Studio 公式ショップ）**：ChatGPT Plus / Gemini の正規チャージをご希望の方は、スタジオ直営の **[Yushu ショップ（shop.xiaoyu.ing）](https://shop.xiaoyu.ing)** をご利用いただけます。皆さまの応援が本アプリの無料公開・継続メンテナンスの支えになります。
+
 ---
 
 ## 謝辞とライセンス

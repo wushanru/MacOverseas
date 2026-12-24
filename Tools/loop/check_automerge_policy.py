@@ -117,6 +117,7 @@ ALLOWED_URL_HOST_SUFFIXES = (
     "githubusercontent.com",
     "yushu-ing.github.io",
     "yushu.ing",
+    "shop.xiaoyu.ing",
     "apple.com",
     "icloud.com",
     "apple-dns.net",

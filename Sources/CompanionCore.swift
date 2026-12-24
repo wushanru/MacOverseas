@@ -2243,6 +2243,7 @@ enum LocalSystemInspector {
     static let feedbackXProfileURL = "https://x.com/xiaoyuboi"
     static let feedbackXHandle = "@xiaoyuboi"
     static let studioWebsiteURL = "https://yushu.ing"
+    static let studioShopURL = "https://shop.xiaoyu.ing"
     static let studioOrgURL = "https://github.com/yushu-ing"
     static let chuupiGitHubURL = "https://github.com/Chuupiayi"
     static let authorBilibiliURL = "https://space.bilibili.com/82363089"

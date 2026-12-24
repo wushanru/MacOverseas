@@ -4458,8 +4458,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showAbout() {
         guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
-        let modalW: CGFloat = 592
-        let modalH: CGFloat = 368
+        let modalW: CGFloat = 616
+        let modalH: CGFloat = 372
         let body = presentPopover(width: modalW, height: modalH)
 
         // Top App Identity Strip
@@ -4481,17 +4481,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }()
         appIconView.image = appImg
         appIconView.imageScaling = .scaleProportionallyUpOrDown
-        body.place(appIconView, 20, 14, 38, 38)
+        body.place(appIconView, 20, 11, 36, 36)
 
         let appName = L("Mac解锁助手", ja: "MacOverseas", en: "MacOverseas")
-        let titleField = body.addText(appName, 66, 12, 180, 22, size: 17, weight: .bold, alignment: .left)
+        let titleField = body.addText(appName, 64, 10, 180, 21, size: 16.5, weight: .bold, alignment: .left)
         let titleW = ceil((appName as NSString).size(withAttributes: [.font: titleField.font!]).width)
-        titleField.frame = NSRect(x: 66, y: 12, width: titleW + 4, height: 22)
+        titleField.frame = NSRect(x: 64, y: 10, width: titleW + 4, height: 21)
 
         let verText = "v\(updater.currentVersion)"
         let verPill = GlassBadgePill(text: verText, tint: .controlAccentColor, fontSize: 10)
         let verW = max(48, ceil(verPill.fittingSize.width) + 4)
-        body.place(verPill, 66 + titleW + 10, 13, verW, 20)
+        body.place(verPill, 64 + titleW + 9, 11, verW, 19)
 
         body.addText(
             L(
@@ -4499,20 +4499,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 ja: "macOS ネイティブ海外機能診断＆解除ランチャー · GPL-3.0 無料公開",
                 en: "Native macOS Apple Ecosystem Unlock Launchpad · GPL-3.0 Open Source"
             ),
-            66, 36, modalW - 104, 17,
-            size: 11.5, secondary: true, alignment: .left
+            64, 32, modalW - 106, 16,
+            size: 11, secondary: true, alignment: .left
         )
 
-        // Left Card: Dual Collaborator Avatars (小宇 & 橘皮阿一) + 4-Column Social Dock + Prominent Official Website Hero Card
-        let leftW: CGFloat = 276
-        let cardH: CGFloat = 256
+        // Left Card: Compact Horizontal Dual Avatars (小宇 & 橘皮阿一) + 4-Column Social Dock + Prominent Official Website Hero Card
+        let leftW: CGFloat = 292
+        let cardH: CGFloat = 205
         let authorCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
-        body.place(authorCard, 20, 60, leftW, cardH)
+        body.place(authorCard, 20, 54, leftW, cardH)
 
-        let avatarSide: CGFloat = 48
-        let avatarGap: CGFloat = 12
-        let dualStartX = ((leftW - avatarSide * 2 - avatarGap) / 2).rounded()
-
+        let avatarSide: CGFloat = 36
         let xiaoyuAvatarBtn = AboutAvatarButton(
             image: FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg"),
             accessibilityLabel: L("小宇主页", ja: "小宇プロフィール", en: "Xiaoyu Profile"),
@@ -4520,7 +4517,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] in
             self?.openExternalURL(LocalSystemInspector.authorBilibiliURL)
         }
-        authorCard.place(xiaoyuAvatarBtn, dualStartX, 11, avatarSide, avatarSide)
+        authorCard.place(xiaoyuAvatarBtn, 10, 11, avatarSide, avatarSide)
 
         let chuupiAvatarBtn = AboutAvatarButton(
             image: FeedbackAssetLoader.bundledImage(named: "chuupi-avatar", ext: "png"),
@@ -4529,33 +4526,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] in
             self?.openExternalURL(LocalSystemInspector.chuupiGitHubURL)
         }
-        authorCard.place(chuupiAvatarBtn, dualStartX + avatarSide + avatarGap, 11, avatarSide, avatarSide)
+        authorCard.place(chuupiAvatarBtn, 39, 11, avatarSide, avatarSide)
 
         authorCard.addText(
-            L("小宇 & 橘皮阿一 · 宇数工作室", ja: "小宇 & Chuupiayi · Yushu Studio", en: "Xiaoyu & Chuupiayi · Yushu Studio"),
-            10, 64, leftW - 20, 19,
-            size: 13, weight: .bold
+            L("小宇 & 橘皮阿一 · 宇数工作室", ja: "小宇 & Chuupiayi · Yushu", en: "Xiaoyu & Chuupiayi · Yushu"),
+            83, 8, leftW - 93, 17,
+            size: 12, weight: .bold, alignment: .left
         )
         authorCard.addText(
             L(
-                "喜欢捣鼓 AI、黑科技与原生效率工具。\n在做内容也在做开源产品，希望能帮到你。",
-                ja: "AI・黒科技とネイティブツールを探求中。\n動画とオープンソース製品を届けています。",
-                en: "Building AI & native macOS open-source tools.\nMaking content and software that help."
+                "专注软硬件定制研发与全平台媒体运营，提供企业级技术与数字内容服务。",
+                ja: "ソフト・ハード受託開発とメディア運用を手がける技術スタジオ。",
+                en: "Software & hardware R&D, multi-platform media ops & digital solutions."
             ),
-            10, 85, leftW - 20, 32,
-            size: 10.5, secondary: true
+            83, 26, leftW - 93, 30,
+            size: 10, secondary: true, alignment: .left
         )
 
         let sep = NSView()
         sep.wantsLayer = true
         sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.55).cgColor
-        authorCard.place(sep, 14, 121, leftW - 28, 0.5)
+        authorCard.place(sep, 12, 61, leftW - 24, 0.5)
 
-        let dockW: CGFloat = 63
-        let dockH: CGFloat = 70
+        let dockW: CGFloat = 66
+        let dockH: CGFloat = 67
         let dockGap: CGFloat = 3
-        let dockStartX: CGFloat = 7
-        let dockY: CGFloat = 126
+        let dockStartX: CGFloat = 9
+        let dockY: CGFloat = 71
         let copiedShort = L("已复制 ✓", ja: "コピー ✓", en: "Copied ✓")
 
         let wechatDock = AboutSocialDockButton(
@@ -4630,23 +4627,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] in
             self?.openExternalURL(LocalSystemInspector.studioWebsiteURL)
         }
-        authorCard.place(officialSiteHero, 10, 201, leftW - 20, 44)
+        authorCard.place(officialSiteHero, 10, 151, leftW - 20, 44)
 
         // Right Card: Project Website (Highlighted), GitHub Homepage, Studio Open-Source Hub, Updates & Email
-        let rightW: CGFloat = 266
+        let rightW: CGFloat = 274
         let linksCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
-        body.place(linksCard, 306, 60, rightW, cardH)
+        body.place(linksCard, 322, 54, rightW, cardH)
 
         linksCard.addText(
             L("项目主页与更多", ja: "プロジェクト・リンク", en: "Project & Links"),
-            14, 11, rightW - 28, 16,
-            size: 11, weight: .semibold, secondary: true, alignment: .left
+            13, 9, rightW - 26, 15,
+            size: 10.5, weight: .semibold, secondary: true, alignment: .left
         )
 
         let rowW: CGFloat = rightW - 20
-        let rowH: CGFloat = 39
-        let rowGap: CGFloat = 4
-        var rowY: CGFloat = 32
+        let rowH: CGFloat = 31
+        let rowGap: CGFloat = 3
+        var rowY: CGFloat = 28
 
         let webSiteRow = AboutLinkRowButton(
             title: L("项目网站", ja: "公式ガイド", en: "Web Guide"),
@@ -4728,6 +4725,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         linksCard.place(emailRow, 10, rowY, rowW, rowH)
 
+        // Full-Width Warm Amber Support Banner: Studio's Official Self-Operated Shop (shop.xiaoyu.ing)
+        let shopBanner = AboutShopBannerButton(
+            title: L("宇数小店", ja: "Yushu ショップ", en: "Yushu Shop"),
+            tagText: L("工作室自营 · 支持我们", ja: "公式ショップ · 応援", en: "Official Shop · Support Us"),
+            domainDisplay: "shop.xiaoyu.ing",
+            subtitle: L(
+                "ChatGPT Plus / Gemini 官方正规充值 · 你的每一笔支持都在助力软件持续免费维护",
+                ja: "ChatGPT Plus / Gemini 正規チャージ · ご利用が無料公開・開発の支えになります",
+                en: "Official ChatGPT Plus & Gemini top-ups · Keeps MacOverseas free & open"
+            ),
+            ctaText: L("逛逛小店 ↗", ja: "ショップへ ↗", en: "Visit Shop ↗"),
+            toolTip: L(
+                "打开宇数工作室自营小店：https://shop.xiaoyu.ing（ChatGPT Plus / Gemini 官方正规充值，支持软件持续免费维护）",
+                ja: "Yushu Studio 公式ショップを開く：https://shop.xiaoyu.ing",
+                en: "Open Yushu Studio Official Shop: https://shop.xiaoyu.ing"
+            )
+        ) { [weak self] in
+            self?.openExternalURL(LocalSystemInspector.studioShopURL)
+        }
+        body.place(shopBanner, 20, 267, modalW - 40, 52)
+
         // Bottom Open-Source Credits & Star CTA Strip
         body.addText(
             L(
@@ -4735,7 +4753,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 ja: "OSS謝辞：enableMacosAI (SkyBlue997, Apache-2.0) · 連携 MacGPS\n© 2026 Yushu Studio · Jinan Yushu Cultural Communication Co., Ltd.",
                 en: "Credits: enableMacosAI (SkyBlue997, Apache-2.0) · MacGPS Companion\n© 2026 Yushu Studio · Jinan Yushu Cultural Communication Co., Ltd."
             ),
-            20, 322, 392, 32,
+            20, 327, 420, 32,
             size: 10, secondary: true, alignment: .left
         )
 
@@ -4743,7 +4761,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self?.openGitHubStarPage()
         }
         starBtn.font = .systemFont(ofSize: 12, weight: .semibold)
-        body.place(starBtn, modalW - 144, 323, 124, 30)
+        body.place(starBtn, modalW - 144, 328, 124, 30)
     }
 
     private func performDestination(_ dest: LaunchNextAction.Destination, for scenario: ScenarioID) {

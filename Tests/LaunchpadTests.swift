@@ -914,9 +914,9 @@ import QuartzCore
             precondition(textW <= availW + 1, "Chinese cleanliness pill label truncated: '\(worstZhLabel)' needs \(textW)px > \(availW)px")
         }
 
-        // Homepage 关于作者 pill opens the 592x368 About & Studio modal directly in 1 click
+        // Homepage 关于作者 pill opens the 616x372 About & Studio modal directly in 1 click
         click("关于作者")
-        precondition(app.overlay != nil && app.overlay!.body.frame.width == 592 && app.overlay!.body.frame.height == 368, "Homepage 关于作者 pill must open 592x368 About modal directly")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 616 && app.overlay!.body.frame.height == 372, "Homepage 关于作者 pill must open 616x372 About modal directly")
         click("关闭")
         precondition(app.overlay == nil && findButton("关于作者", inside: rootView)!.isEnabled)
 
@@ -2380,19 +2380,28 @@ import QuartzCore
             app.updater.setTestState(.upToDate(currentVersion: appVersionString, checkedAt: Date()))
             click(lang == .zhHans ? "好的" : "OK")
 
-            // 4) Upgraded About modal (dual avatars + 4 social dock + prominent yushu.ing website hero + 5 project rows) zero truncation & copy actions
+            // 4) Upgraded About modal (dual avatars + 4 social dock + yushu.ing hero + 5 project rows + full-width Yushu Shop support banner) zero truncation & copy actions
             app.showAbout()
             guard let aboutBody = app.overlay?.body else { fatalError("expected upgraded About modal in \(lang)") }
             aboutBody.layoutSubtreeIfNeeded()
+            precondition(aboutBody.frame.width == 616 && aboutBody.frame.height == 372, "About modal must fit 700x396 main window cleanly at 616x372 in \(lang)")
             let avatarBtns = collectSubviews(of: AboutAvatarButton.self, inside: aboutBody)
             let heroBtns = collectSubviews(of: AboutWebsiteHeroButton.self, inside: aboutBody)
+            let shopBtns = collectSubviews(of: AboutShopBannerButton.self, inside: aboutBody)
             let dockBtns = collectSubviews(of: AboutSocialDockButton.self, inside: aboutBody)
             let linkRows = collectSubviews(of: AboutLinkRowButton.self, inside: aboutBody)
-            precondition(avatarBtns.count == 2 && heroBtns.count == 1 && dockBtns.count == 4 && linkRows.count == 5, "About modal must render 2 avatars, 1 prominent website hero, 4 social dock buttons and 5 project rows in \(lang)")
+            precondition(avatarBtns.count == 2 && heroBtns.count == 1 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.count == 5, "About modal must render 2 avatars, 1 prominent website hero, 1 studio shop support banner, 4 social dock buttons and 5 project rows in \(lang)")
             assertNoModalButtonTruncation(lang, "about")
             for hero in heroBtns {
                 precondition(hero.heroTitleDisplayWidth >= hero.heroTitleNeededWidth, "About website hero title truncated in \(lang): \(hero.heroTitleNeededWidth)px > \(hero.heroTitleDisplayWidth)px")
                 precondition(hero.heroCTADisplayWidth >= hero.heroCTANeededWidth, "About website hero CTA truncated in \(lang): \(hero.heroCTANeededWidth)px > \(hero.heroCTADisplayWidth)px")
+            }
+            for shop in shopBtns {
+                precondition(shop.shopTitleDisplayWidth >= shop.shopTitleNeededWidth, "About shop banner title truncated in \(lang): \(shop.shopTitleNeededWidth)px > \(shop.shopTitleDisplayWidth)px")
+                precondition(shop.shopTagDisplayWidth >= shop.shopTagNeededWidth, "About shop banner tag truncated in \(lang): \(shop.shopTagNeededWidth)px > \(shop.shopTagDisplayWidth)px")
+                precondition(shop.shopDomainDisplayWidth >= shop.shopDomainNeededWidth, "About shop banner domain truncated in \(lang): \(shop.shopDomainNeededWidth)px > \(shop.shopDomainDisplayWidth)px")
+                precondition(shop.shopSubDisplayWidth >= shop.shopSubNeededWidth, "About shop banner subtitle truncated in \(lang): \(shop.shopSubNeededWidth)px > \(shop.shopSubDisplayWidth)px")
+                precondition(shop.shopCTADisplayWidth >= shop.shopCTANeededWidth, "About shop banner CTA truncated in \(lang): \(shop.shopCTANeededWidth)px > \(shop.shopCTADisplayWidth)px")
             }
             for dock in dockBtns {
                 precondition(dock.dockSubDisplayWidth + 1 >= dock.dockSubNeededWidth, "About social dock subtitle truncated in \(lang): \(dock.dockSubNeededWidth)px > \(dock.dockSubDisplayWidth)px")

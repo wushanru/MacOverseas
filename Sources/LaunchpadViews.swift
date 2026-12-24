@@ -1493,3 +1493,214 @@ final class AboutWebsiteHeroButton: NSButton {
         if let layer { GlassMotion.feedback(layer, scale: pressed ? 0.975 : (hot ? 1.015 : 1)) }
     }
 }
+
+/// Full-width warm amber glass support banner in the About modal for Yushu Studio's official self-operated shop (shop.xiaoyu.ing).
+final class AboutShopBannerButton: NSButton {
+    private let iconPlate = NSView()
+    private let iconView = NSImageView()
+    private let titleLabel = NSTextField(labelWithString: "")
+    private let tagPill = NSView()
+    private let tagLabel = NSTextField(labelWithString: "")
+    private let domainLabel = NSTextField(labelWithString: "")
+    private let subtitleLabel = NSTextField(labelWithString: "")
+    private let ctaPill = NSView()
+    private let ctaLabel = NSTextField(labelWithString: "")
+    private let shading = CALayer()
+    private let onClick: () -> Void
+    private var hot = false { didSet { updateFeedback() } }
+    private var tracking: NSTrackingArea?
+
+    override var isFlipped: Bool { true }
+    override var wantsUpdateLayer: Bool { true }
+
+    var shopTitleDisplayWidth: CGFloat { titleLabel.frame.width }
+    var shopTitleNeededWidth: CGFloat { ceil(titleLabel.fittingSize.width) }
+    var shopTagDisplayWidth: CGFloat { tagLabel.frame.width }
+    var shopTagNeededWidth: CGFloat { ceil(tagLabel.fittingSize.width) }
+    var shopDomainDisplayWidth: CGFloat { domainLabel.frame.width }
+    var shopDomainNeededWidth: CGFloat { ceil(domainLabel.fittingSize.width) }
+    var shopSubDisplayWidth: CGFloat { subtitleLabel.frame.width }
+    var shopSubNeededWidth: CGFloat { ceil(subtitleLabel.fittingSize.width) }
+    var shopCTADisplayWidth: CGFloat { ctaLabel.frame.width }
+    var shopCTANeededWidth: CGFloat { ceil(ctaLabel.fittingSize.width) }
+
+    init(
+        title: String,
+        tagText: String,
+        domainDisplay: String,
+        subtitle: String,
+        ctaText: String,
+        toolTip: String,
+        action: @escaping () -> Void
+    ) {
+        self.onClick = action
+        super.init(frame: .zero)
+        let buttonCell = LaunchButtonCell(textCell: "")
+        buttonCell.highlightChanged = { [weak self] in self?.updateFeedback() }
+        cell = buttonCell
+        self.title = ""
+        isBordered = false
+        setButtonType(.momentaryPushIn)
+        setAccessibilityLabel("\(title) \(tagText) \(domainDisplay)")
+        self.toolTip = toolTip
+
+        wantsLayer = true
+        layer?.cornerRadius = 13
+        layer?.cornerCurve = .continuous
+        shading.cornerRadius = 13
+        shading.cornerCurve = .continuous
+        layer?.addSublayer(shading)
+
+        iconPlate.wantsLayer = true
+        iconPlate.layer?.cornerRadius = 9
+        iconPlate.layer?.cornerCurve = .continuous
+        iconPlate.layer?.masksToBounds = true
+        addSubview(iconPlate)
+
+        iconView.image = NSImage(systemSymbolName: "bag.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .semibold))
+        iconView.contentTintColor = .white
+        iconView.imageAlignment = .alignCenter
+        iconView.setAccessibilityElement(false)
+        iconPlate.addSubview(iconView)
+
+        titleLabel.stringValue = title
+        titleLabel.font = .systemFont(ofSize: 12.5, weight: .bold)
+        titleLabel.textColor = .labelColor
+        titleLabel.alignment = .left
+        titleLabel.lineBreakMode = .byTruncatingTail
+        addSubview(titleLabel)
+
+        tagPill.wantsLayer = true
+        tagPill.layer?.cornerRadius = 8.5
+        tagPill.layer?.cornerCurve = .continuous
+        addSubview(tagPill)
+
+        tagLabel.stringValue = tagText
+        tagLabel.font = .systemFont(ofSize: 9.5, weight: .semibold)
+        tagLabel.alignment = .center
+        tagLabel.lineBreakMode = .byTruncatingTail
+        tagPill.addSubview(tagLabel)
+
+        domainLabel.stringValue = domainDisplay
+        domainLabel.font = .monospacedSystemFont(ofSize: 10, weight: .semibold)
+        domainLabel.alignment = .left
+        domainLabel.lineBreakMode = .byTruncatingTail
+        addSubview(domainLabel)
+
+        subtitleLabel.stringValue = subtitle
+        subtitleLabel.font = .systemFont(ofSize: 10.5, weight: .regular)
+        subtitleLabel.textColor = .secondaryLabelColor
+        subtitleLabel.alignment = .left
+        subtitleLabel.lineBreakMode = .byTruncatingTail
+        addSubview(subtitleLabel)
+
+        ctaPill.wantsLayer = true
+        ctaPill.layer?.cornerRadius = 12
+        ctaPill.layer?.cornerCurve = .continuous
+        addSubview(ctaPill)
+
+        ctaLabel.stringValue = ctaText
+        ctaLabel.font = .systemFont(ofSize: 10.5, weight: .semibold)
+        ctaLabel.textColor = .white
+        ctaLabel.alignment = .center
+        ctaLabel.lineBreakMode = .byTruncatingTail
+        ctaPill.addSubview(ctaLabel)
+
+        target = self
+        self.action = #selector(tapped)
+        updateLayer()
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    @objc private func tapped() { onClick() }
+    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shading.frame = bounds
+        CATransaction.commit()
+
+        let iconSide: CGFloat = 32
+        iconPlate.frame = NSRect(x: 10, y: ((bounds.height - iconSide) / 2).rounded(), width: iconSide, height: iconSide)
+        iconView.frame = iconPlate.bounds.insetBy(dx: 5, dy: 5)
+
+        let ctaTextW = ceil(ctaLabel.fittingSize.width) + 2
+        let ctaW = min(98, max(72, ctaTextW + 16))
+        let ctaH: CGFloat = 24
+        ctaPill.frame = NSRect(x: bounds.width - ctaW - 10, y: ((bounds.height - ctaH) / 2).rounded(), width: ctaW, height: ctaH)
+        ctaLabel.frame = NSRect(x: 4, y: ((ctaH - 14) / 2).rounded(), width: ctaW - 8, height: 14)
+
+        let textX: CGFloat = 52
+        let maxTextRight = ctaPill.frame.minX - 10
+        let availW = max(120, maxTextRight - textX)
+
+        let titleW = min(ceil(titleLabel.fittingSize.width) + 2, availW * 0.45)
+        titleLabel.frame = NSRect(x: textX, y: 8, width: titleW, height: 16)
+
+        let tagTextW = ceil(tagLabel.fittingSize.width) + 2
+        let tagW = min(tagTextW + 12, max(44, maxTextRight - (titleLabel.frame.maxX + 6)))
+        let tagH: CGFloat = 16
+        tagPill.frame = NSRect(x: titleLabel.frame.maxX + 6, y: 8, width: tagW, height: tagH)
+        tagLabel.frame = NSRect(x: 5, y: 1.5, width: max(20, tagW - 10), height: 13)
+
+        let domainX = tagPill.frame.maxX + 7
+        let domainAvailW = max(0, maxTextRight - domainX)
+        let domainW = min(ceil(domainLabel.fittingSize.width) + 2, domainAvailW)
+        domainLabel.isHidden = domainAvailW < 40
+        domainLabel.frame = NSRect(x: domainX, y: 9.5, width: domainW, height: 14)
+
+        subtitleLabel.frame = NSRect(x: textX, y: 28, width: availW, height: 15)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        updateLayer()
+    }
+
+    override func updateLayer() {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let warmAmber = NSColor(calibratedRed: 0.92, green: 0.52, blue: 0.05, alpha: 1.0)
+        let warmText = dark
+            ? NSColor(calibratedRed: 0.99, green: 0.77, blue: 0.25, alpha: 1.0)
+            : NSColor(calibratedRed: 0.74, green: 0.39, blue: 0.02, alpha: 1.0)
+        layer?.backgroundColor = warmAmber.withAlphaComponent(dark ? 0.19 : 0.115).cgColor
+        layer?.borderWidth = 1.05
+        layer?.borderColor = warmAmber.withAlphaComponent(dark ? 0.46 : 0.36).cgColor
+
+        iconPlate.layer?.backgroundColor = NSColor(calibratedRed: 0.93, green: 0.50, blue: 0.06, alpha: 1.0).cgColor
+        iconPlate.layer?.borderWidth = 0.65
+        iconPlate.layer?.borderColor = NSColor.white.withAlphaComponent(dark ? 0.24 : 0.42).cgColor
+
+        tagPill.layer?.backgroundColor = warmAmber.withAlphaComponent(dark ? 0.20 : 0.14).cgColor
+        tagPill.layer?.borderWidth = 0.65
+        tagPill.layer?.borderColor = warmAmber.withAlphaComponent(dark ? 0.42 : 0.34).cgColor
+        tagLabel.textColor = warmText
+        domainLabel.textColor = warmText
+
+        ctaPill.layer?.backgroundColor = NSColor(calibratedRed: dark ? 0.87 : 0.90, green: dark ? 0.49 : 0.51, blue: dark ? 0.03 : 0.04, alpha: 1.0).cgColor
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { hot = true }
+    override func mouseExited(with event: NSEvent) { hot = false }
+
+    private func updateFeedback() {
+        let pressed = isEnabled && isHighlighted
+        let tint = pressed
+            ? NSColor.systemOrange.withAlphaComponent(0.18)
+            : NSColor.systemOrange.withAlphaComponent(hot ? 0.08 : 0)
+        GlassMotion.shade(shading, color: tint, pressed: pressed)
+        if let layer { GlassMotion.feedback(layer, scale: pressed ? 0.982 : (hot ? 1.008 : 1)) }
+    }
+}

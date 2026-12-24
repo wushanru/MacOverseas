@@ -5,19 +5,24 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **升级「关于作者」弹窗（`616×372` 紧凑适配 `700×396` 主窗）：新增全宽暖珀液态玻璃「宇数小店」支持横幅并升级宇数工作室简介**：
+  - 在原有双卡与底部开源致谢之间新增全宽暖琥珀玻璃支持横幅 **`AboutShopBannerButton`**（**宇数小店** · `工作室自营 · 支持我们` · `shop.xiaoyu.ing` · `逛逛小店 ↗`），与上方蓝色「宇数官网（`yushu.ing`）」冷暖区隔，支持中/日/英三语完整展示且零截断；
+  - 左侧作者卡改用紧凑横排双圆头像（小宇 & 橘皮阿一），完整保留 4 列社交 Dock 与右侧全部 5 项项目/更新/邮箱链接，同时将工作室介绍升级为聚焦 **软硬件定制研发、全平台媒体运营与企业级技术/数字内容服务** 的工作室定位；
+  - 同步在三语 README 披露自营小店支持入口并在 `Tools/loop/check_automerge_policy.py` 白名单登记 `shop.xiaoyu.ing`。
 - **优化首页顶栏布局：将「关于作者」提升为首页顶栏独立胶囊，并将语言切换收纳进「更多 `…`」菜单（保持经典 `700×396` 紧凑窗体）**：
-  - 首页顶栏保持清爽 6 枚胶囊（`MacGPS 定位`、`纯净度`、`问题反馈`、`鼓励作者`、新增紫标 **`关于作者`** / `作者紹介` / `About`、`…`），左键 1 次直接打开 `592×368` 双头像作者与宇数官网（`yushu.ing`）弹窗，同时移除「更多 `…`」里重复的关于入口（保留系统顶部菜单栏「关于 Mac解锁助手」）；
+  - 首页顶栏保持清爽 6 枚胶囊（`MacGPS 定位`、`纯净度`、`问题反馈`、`鼓励作者`、新增紫标 **`关于作者`** / `作者紹介` / `About`、`…`），左键 1 次直接打开双头像作者、宇数官网（`yushu.ing`）与宇数小店（`shop.xiaoyu.ing`）弹窗，同时移除「更多 `…`」里重复的关于入口（保留系统顶部菜单栏「关于 Mac解锁助手」）；
   - 移除占位的顶栏独立语言胶囊（清理废弃的 `topbarShortTitle` / `toggleLanguageQuickly` 死代码，符合 `L-007`），语言切换统一收纳至右上角 **「更多 `…`」→「界面语言 / 言語」** 与系统菜单栏 **「操作 → 界面语言 / 言語」**（支持跟随系统与简中/日/英免重启热切），主窗体恢复为经典紧凑 `700×396` 与 `152×122` 对称 `4×2` 瓷砖并同步更新三语 README 说明。
 
 ### 修改内容
+- `Sources/CompanionCore.swift`、`Sources/LaunchpadViews.swift`、`Sources/main.swift`、`Tools/loop/check_automerge_policy.py`：新增 `LocalSystemInspector.studioShopURL`（`https://shop.xiaoyu.ing`）与全宽暖琥珀玻璃组件 `AboutShopBannerButton`（带悬浮弹簧反馈与中/日/英尺寸校验属性），将 `showAbout()` 升级为 `616×372` 紧凑横排双头像 + 底部全宽宇数小店支持横幅布局并更新宇数工作室三语简介，登记 `shop.xiaoyu.ing` 到 `ALLOWED_URL_HOST_SUFFIXES`。
 - `Sources/main.swift`、`Sources/Localization.swift`：移除顶栏独立 `languageButton` 及废弃辅助方法/属性，恢复 `700×396` 窗体基准与 `152×122` `4×2` 瓷砖，将顶栏 6 枚胶囊精调为 `MacGPS (118)` / `纯净度 (150)` / `问题反馈 (90)` / `鼓励作者 (102)` / `关于作者 (92, person.crop.circle.fill)` / `更多 (32)`，并向测试开放 `buildLanguageMenu()` 校验 4 项语言子菜单。
-- `Tests/LaunchpadTests.swift`、`README.md`、`README.ja.md`、`README.en.md`：更新中/日/英三语 6 枚顶栏胶囊零重叠与像素级零截断断言、校验顶栏不再占位独立语言胶囊且「更多」菜单语言子菜单完整，并同步三语 README 语言切换指引。
+- `Tests/LaunchpadTests.swift`、`README.md`、`README.ja.md`、`README.en.md`：新增 `AboutShopBannerButton` 中/日/英三语标题/标签/域名/副标题/CTA 像素零截断与 `616×372` 尺寸回归单测，同步三语 README 语言切换与自营小店支持说明。
 
 ### 原因与踩坑
-- 此前「关于软件与作者」藏在「更多 `…`」最底部不够直观，而顶栏常驻的语言切换胶囊日常极少点击却占用 `76pt` 空间；将两者互换位置后，既实现「关于作者」首页 1 键直达，又无需拉宽窗口，完整保留经典 `700×396` 极简视觉比例与三语零截断。
+- 此前「关于软件与作者」藏在「更多 `…`」最底部不够直观，而顶栏常驻的语言切换胶囊日常极少点击却占用 `76pt` 空间；将两者互换位置后，既实现「关于作者」首页 1 键直达，又完整保留经典 `700×396` 视觉比例；在 `showAbout()` 加入宇数小店时通过改为横排双圆头像释放纵向空间，使全宽支持横幅在 `616×372` 尺寸内无裁切落进 `700×396` 主窗。
 
 ### 验证方式
-- 运行完整 `bash build.sh`（28 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量 UI 含三语 6 枚顶栏胶囊像素零截断单测 + Universal 2 验签）、`python3 Tools/loop/audit_repo.py --ci`（`ok: true`），并离线渲染 `700×396` 浅色／深色 `@2x` 首页截图复核无误。
+- 运行完整 `bash build.sh`（28 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量 UI 含三语顶栏及「关于作者」宇数小店横幅零截断单测 + Universal 2 验签）、`python3 Tools/loop/audit_repo.py --ci`（`ok: true`），并离线渲染 `700×396` 浅色／深色 `@2x` 原生「关于作者」弹窗实机截图复核无误。
 
 ---
 

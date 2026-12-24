@@ -2,6 +2,19 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+
+### 更新内容
+- **更新「关于作者」橘皮阿一头像跳转链接**：点击橘皮阿一头像改为直接跳转至 X 主页 [`https://x.com/sanvalleys`](https://x.com/sanvalleys)（同步更新三语悬停提示与辅助功能标签）。
+
+### 修改内容
+- `Sources/CompanionCore.swift`、`Sources/main.swift`、`Tests/LaunchpadTests.swift`：将 `chuupiGitHubURL` 替换为 `chuupiXProfileURL`（`https://x.com/sanvalleys`），更新头像文案与点击跳转回归单测。
+
+### 验证方式
+- 运行完整 `bash build.sh`（含三语头像点击跳转单测与 Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci`。
+
+---
+
 ## [1.4.2] - 2026-12-24
 ### 更新内容
 - **升级「关于作者」弹窗（`616×372` 紧凑适配 `700×396` 主窗）：新增全宽暖珀液态玻璃「宇数小店」支持横幅并升级宇数工作室简介**：

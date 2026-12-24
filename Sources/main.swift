@@ -4543,10 +4543,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let chuupiAvatarBtn = AboutAvatarButton(
             image: FeedbackAssetLoader.bundledImage(named: "chuupi-avatar", ext: "png"),
-            accessibilityLabel: L("橘皮阿一 GitHub 主页", ja: "Chuupiayi GitHub", en: "Chuupiayi GitHub"),
-            toolTip: L("橘皮阿一 · Mac解锁助手维护者（点击打开 GitHub @Chuupiayi）", ja: "Chuupiayi · MacOverseas メンテナ（GitHub を開く）", en: "Chuupiayi · MacOverseas Maintainer (Open GitHub)")
+            accessibilityLabel: L("橘皮阿一 X 主页", ja: "Chuupiayi X (@sanvalleys)", en: "Chuupiayi X (@sanvalleys)"),
+            toolTip: L("橘皮阿一 · Mac解锁助手维护者（点击打开 X @sanvalleys）", ja: "Chuupiayi · MacOverseas メンテナ（X @sanvalleys を開く）", en: "Chuupiayi · MacOverseas Maintainer (Open X @sanvalleys)")
         ) { [weak self] in
-            self?.openExternalURL(LocalSystemInspector.chuupiGitHubURL)
+            self?.openExternalURL(LocalSystemInspector.chuupiXProfileURL)
         }
         authorCard.place(chuupiAvatarBtn, 39, 11, avatarSide, avatarSide)
 

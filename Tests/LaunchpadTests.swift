@@ -2414,6 +2414,9 @@ import QuartzCore
             precondition(board.string(forType: .string) == LocalSystemInspector.authorWechatAccount, "About WeChat dock must copy 小宇黑科技")
             dockBtns[3].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorQQNumber, "About QQ dock must copy 1362771823")
+            app.lastOpenedExternalURL = nil
+            avatarBtns[1].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.chuupiXProfileURL && LocalSystemInspector.chuupiXProfileURL == "https://x.com/sanvalleys", "Clicking Chuupiayi avatar in About modal must open https://x.com/sanvalleys in \(lang)")
             linkRows[4].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email row must copy hi@yushu.ing")
             click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))

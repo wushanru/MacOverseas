@@ -5,6 +5,9 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **「Apple 智能」入口新增 macOS 27.3 及以上／以下系统版本选择与功能差异引导弹窗（中/日/英三语 + 原生液态玻璃深浅色适配）**：
+  - 点击未完成的「Apple 智能」瓷砖时，先弹出 `568×364` 双栏液态玻璃版本选择引导卡，自动识别并高亮标注本机当前 macOS 版本（`当前本机 · macOS X.Y`）与销售区码，并列对照 **macOS 27.3 及以上**（国行原生自带 Apple 智能免关 SIP、支持免 SIP「Siri 使用任何模型」且保留 iOS App、也支持恢复模式解锁海外版 + 原生 ChatGPT）与 **macOS 27.3 以下（15.1–27.2）**（仅海外版 + 原生 ChatGPT 路线、无千问入口不支持免 SIP 换大模型、国行需恢复模式放行 kext 暂不可开 iOS App；外版文案自动区分免关 SIP）的核心功能差异；
+  - 选择与本机匹配的版本无缝进入下一步（`27.3+` 未选路国行衔接两条路线对比，`<27.3` 直进海外解锁），点选另一版本时则给出针对性升级／分流引导（`<27.3` 选 `27.3+` 一键直达「系统设置 → 软件更新」并提供按当前版本继续兜底；`27.3+` 选 `<27.3` 明确提示本机已是 `27.3+` 并提供按 `27.3+` 继续或直走海外解锁），同时在「更多 `…`」菜单提供随时回看入口且不打断已完成态（`已可用` / `桥接无需`）的一键直启。
 - **升级维护 Loop 至 v3 分级全自动（小/中已复现 Bug 自动 PR→CI 绿灯→合并→发版并同步主页三语下载按钮图；仅重要问题发邮件提醒）**：
   - **严格保留「先复现、再修复」与产品品味/安全红线**：新增默认拒绝策略门禁 `Tools/loop/check_automerge_policy.py`，机器校验所有改动文件、行上限（≤350 行净代码）、未声明外部域名、结构性增删与必填回归单测（改动 App 代码/规则缺 `Tests/*.swift` 直接拒合）；硬拦截 `Helper/**`、`Vendor/**`、`Sources/BuiltInEngines.swift`、`Sources/AppUpdater.swift`、`Sources/AIHandoff.swift`、`Sources/NetworkProber.swift` 非版本号逻辑、`Entitlements.plist`、`Info.plist` 非版本号、`build.sh`、`Tools/**`、`.github/**`、`AGENTS.md`、`LICENSE` 及全部 `[外部社区]` Fork PR，仍停在 Draft PR 并邮件提醒维护者；
   - **一键确定性发版与主页下载图同步**：新增 `Tools/loop/prepare_release.py`（递增 `Info.plist` 版本与 Build、同步 `Sources/NetworkProber.swift`、调用 `swift Tools/make-download-btn.swift` 重渲主页三语 `@3x` 下载按钮图 `assets/btn-download{,-ja,-en}.png`、同步三语 `README*.md` / `docs/index.html` / `docs/llms.txt` / `CHANGELOG.md`）与 `Tools/loop/merge_and_release.py`（等待 `macos-26` `build-and-test` 绿灯 → squash 合并 → 干净临时 worktree 跑 `audit_repo.py --ci` + `SKIP_DMG_LAYOUT=1 bash Tools/package.sh` + `shasum -a 256 -c` → `gh release create` 发布 3 份附件并记账至 `reports/auto-releases.jsonl`；同时检测 `origin/main` 是否存在未发布高危二进制改动，防止提前误发未验收大特性）；
@@ -30,6 +33,7 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
   - 等长微调 `Sources/LaunchpadLogic.swift` 中 `maps.step2` 的高德缓存提示短句（中/日/英三语），补充点明重启后代理晚启动也会触发残留高德缓存、开好 TUN 点下方免密码重置即可（不增控件、不增高）。
 
 ### 修改内容
+- `Sources/LaunchpadLogic.swift`、`Sources/main.swift`、`Tests/LaunchpadTests.swift`：新增 `AppleIntelligenceOSBand` / `AppleIntelligenceVersionCard` 及三语版本差异数据模型，落地 `568×364` 原生液态玻璃 `showAppleIntelligenceVersionModal()`、跨版本选择升级／分流引导与「更多」菜单直达入口，并补齐 `<27.3` / `27.3+` × 国行 / 外版 × 中/日/英三语零截断零换行溢出回归单测。
 - `Tools/loop/check_automerge_policy.py`、`Tools/loop/prepare_release.py`、`Tools/loop/merge_and_release.py`（新增，`HIGH-RISK`）：落地 v3 默认拒绝自动合入策略门禁（含回归单测与未发布高危特性保护）、确定性升版/主页三语下载按钮图同步与 CI 等待+自动合并+Universal 2 发版工具链。
 - `Tools/loop/audit_repo.py`、`Tools/loop/fetch_github_delta.py`、`Tools/loop/notify_feishu.py`、`AGENTS.md`、`Tools/loop/README.md`、`CHANGELOG.md`：在 `audit_repo.py` 增补 `docs/index.html` 与 `docs/llms.txt` 版本一致性核验，将 `Sources/AppUpdater.swift` 纳入 `HIGH_RISK_FILES`，更新 v3 放权边界、回复口径、邮件页脚并同步更新全部 4 个现役 Loop 定时/事件任务。
 - `Resources/author-avatar.jpg`、`Resources/chuupi-avatar.png`、`Resources/icon-studio-yushu.png`、`Resources/icon-social-{wechat,bilibili,x,qq}.png`（新增）及 `build.sh`：内置双作者头像、宇数官方蓝 Y 徽标与 4 枚社交圆角图标资源并随应用打包。
@@ -47,11 +51,13 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 - `CHANGELOG.md`：记录本轮 GEO 结构化优化、主页更新与文档留档。
 
 ### 原因与踩坑
+- 此前点击「Apple 智能」在 `<27.3` 系统直接进入恢复模式海外解锁，未向用户说明 `macOS 27.3+` 与 `<27.3` 在免关 SIP 千问桥接、原生 Apple 智能与 iOS App 兼容性上的关键差异，新手容易盲目关 SIP 或不知升级 `27.3+` 可免关 SIP；新增加前置系统版本选择与功能对照卡后，同时保持「已完成态直接一键开 Siri / 13% 加速」与「回到软件继续检测不重复弹窗」的顺滑体验；单测校验 `GlassBadgePill` 内部 Auto Layout 标签宽度前需先 `layoutSubtreeIfNeeded()` 才能获取真实渲染宽度。
 - 常规小/中 Bug 与文档/答疑由人工逐条审批延迟高且常规通知邮件过噪，而直接放松合并边界又容易打破「先复现再修」与高危提权安全底线，甚至在 `main` 尚有未发布大特性（如 `AppUpdater.swift`）时误切公开版本；通过机器强制白名单 + 回归单测必选 + `plistlib` 键值结构校验 + 未发布高危二进制保护，以及规避 `gh pr merge --delete-branch` 在本地 worktree 检出时报错的坑，实现高安全边界的无人值守闭环。
 - 此前应用完全依赖用户手动前往 GitHub Releases 下载覆盖升级，缺少应用内更新提示与一键原地替换闭环；参考 `yetone/magpie` 的实战踩坑经验（#3965 Spotlight 幽灵应用、#2362/#4983 macOS 13 删除运行中可执行体导致 `syspolicyd` 杀重启子进程、#8280 固定槽位防权限反复弹窗、LaunchServices `-600` 重试与 `api.github.com` 资产通道防 504），并避开 Swift 中 `Darwin.statfs` 同名冲突改用原生 `URLResourceKey.volumeIsReadOnlyKey`，在零第三方依赖下实现生产级安全自更新。
 - 社区反馈「重启 Mac 后要重新弄，连之前靠魔法的功能也要重弄」；逐项核查持久化机制与实机日志后确认底层配置本身未丢失，主因是部分代理客户端重启后未自启或自动关闭 TUN（触发多项瓷砖变橙），以及开机至 TUN 启动空窗期 `geod` 直连国内将 `ActiveTileGroup.pbd` 刷回高德国内服。按产品极简克制红线，不在免 SIP 场景新增后台常驻，也不在无复现日志前盲改 `HIGH-RISK` kext 脚本，而是通过三语 FAQ 与 1 句等长提示直指根因。
 
 ### 验证方式
+- 运行完整 `bash build.sh /tmp/MacOverseas-verify.app`（27 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量 UI 与 4 种机型/系统×中/日/英三语像素零截断单测 + Universal 2 验签）、`python3 Tools/loop/audit_repo.py --ci`（`ok: true`），并离线渲染浅色／深色 `@2x` 原生 AppKit 弹窗截图人工复核排版与对比度无误。
 - 运行 `python3 -m py_compile Tools/sync-rules.py Tools/loop/*.py`、隔离临时仓库全套沙盒测试（验证纯文档免发版合入、缺回归单测拦截、未发布高危特性阻断切版、`prepare_release.py` 升版+重渲三语 `1140×228` 下载按钮图+同步三语 README/docs/CHANGELOG+`audit_repo.py --ci` 全绿、以及 7 类高危/未声明外连/非版本号 `Info.plist` 篡改全部拦截）、`python3 Tools/loop/audit_repo.py --ci --local-ops` 及完整 `bash build.sh /tmp/MacOverseas-loop-v3-verify.app` 全量绿灯。
 - 运行 `bash build.sh /tmp/MacOverseas-verify.app`（27 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad/自动更新 `renamex_np` 原子互换与三语零截断单测 + Universal 2 编译验签零警告）、`SKIP_DMG_LAYOUT=1 bash Tools/package.sh /tmp/MacOverseas-pkg-verify`（Universal 2 DMG/ZIP/SHA-256 打包）与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全量绿灯。
 - 校验 `docs/index.html` JSON-LD、`docs/sitemap.xml` XML 与 `docs/llms.txt` 格式无误，运行 `bash build.sh /tmp/MacOverseas-verify.app`（全量规则同步、核心/Swift↔JS/QwenBridge/Launchpad 三语零截断单测与 Universal 2 验签）及 `python3 Tools/loop/audit_repo.py --ci` 全量通过。

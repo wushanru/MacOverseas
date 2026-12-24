@@ -532,7 +532,28 @@ import QuartzCore
         precondition(app.overlay != nil && findButton("启用免 SIP 千问桥接", inside: app.overlay!.body) == nil, "clicking QwenBridge tile on non-27.3 Mac must show concise 27.3-only notice")
         click("关闭")
 
+        // Clicking Apple Intelligence first opens the 568x364 OS version selector (27.3+ vs <27.3 feature differences)
+        let chLockedCards = app.state!.appleIntelligenceVersionCards()
+        precondition(chLockedCards.count == 2 && !chLockedCards[0].isCurrentMac && chLockedCards[1].isCurrentMac, "macOS 27.2.1 CH/A must highlight Before 27.3 card as current Mac")
+        precondition(chLockedCards[0].badgeText == "升级可免关 SIP" && chLockedCards[1].badgeText == "当前本机 · macOS 27.2", "non-27.3 CH/A version cards must display accurate badges")
+
         tiles[0].performClick(nil)
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "Apple Intelligence click must open 568x364 OS version selector first")
+        precondition(findButton("选择 27.3 及以上", inside: app.overlay!.body) != nil && findButton("选择 27.3 以下", inside: app.overlay!.body) != nil, "Version selector must expose both 27.3+ and <27.3 CTAs")
+        // Choosing 27.3+ on a <27.3 CH/A Mac explains upgrade path (Software Update) with direct fallback to <27.3 unlock
+        app.lastOpenedExternalURL = nil
+        click("选择 27.3 及以上")
+        precondition(findButton("打开软件更新", inside: app.overlay!.body) != nil && findButton("按 27.3 以下继续", inside: app.overlay!.body) != nil, "Choosing 27.3+ on <27.3 CH/A must offer Software Update + fallback CTA")
+        click("打开软件更新")
+        precondition(app.lastOpenedExternalURL == "x-apple.systempreferences:com.apple.Software-Update-Settings.extension", "Software Update button must open macOS Software Update settings")
+        click("按 27.3 以下继续")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 468 && findButton("免 SIP 换大模型", inside: app.overlay!.body) == nil, "Fallback CTA must route directly into pure 2-card <27.3 modal")
+        click("关闭")
+
+        // Choosing matching <27.3 version goes straight to the pure 2-card modal & Recovery Mode guide
+        tiles[0].performClick(nil)
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364)
+        click("选择 27.3 以下")
         let previous = app.overlay!
         precondition(previous.body.frame.width == 468 && findButton("免 SIP 换大模型", inside: previous.body) == nil, "non-27.3 CH/A Apple Intelligence modal must stay pure 2-card without QwenBridge")
         click("软件内直接搞定")
@@ -1331,9 +1352,26 @@ import QuartzCore
             precondition(gtw <= gAvail + 1, "路线怎么选？ pill text truncated: \(gtw)px > \(gAvail)px")
         }
 
-        // Dismissing the first-click two-route guide without choosing a route must NOT mark it as seen (prevents accidental Esc bypass)
+        // First Apple Intelligence click on uncommitted 27.3 CH/A opens the 568x364 OS version selector highlighting 27.3+,
+        // and selecting 27.3+ flows cleanly into the 544x326 two-route guide modal; dismissing without choosing a route must NOT mark it seen.
+        let qwenVersionCards = app.state!.appleIntelligenceVersionCards()
+        precondition(qwenVersionCards.count == 2 && qwenVersionCards[0].isCurrentMac && !qwenVersionCards[1].isCurrentMac, "27.3+ CH/A Mac must highlight 27.3+ card as current Mac")
+        precondition(qwenVersionCards[0].badgeText == "当前本机 · macOS 27.3+", "27.3+ Qwen-track card must show consistent 27.3+ current-Mac badge")
+
         tiles[0].performClick(nil)
-        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "First Apple Intelligence click on uncommitted 27.3 CH/A must open 544x326 two-route guide modal")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "First Apple Intelligence click on 27.3+ CH/A must open 568x364 OS version selector first")
+        // Choosing <27.3 on a 27.3+ CH/A Mac shows a clear mismatch notice with both 27.3+ continuation & direct overseas unlock
+        click("选择 27.3 以下")
+        precondition(findButton("按 27.3+ 继续", inside: app.overlay!.body) != nil && findButton("仍走海外版解锁", inside: app.overlay!.body) != nil, "Choosing <27.3 on 27.3+ CH/A must offer 27.3+ continuation and direct overseas escape")
+        click("按 27.3+ 继续")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Continuing 27.3+ on uncommitted CH/A must open 544x326 two-route guide modal")
+        click("关闭")
+
+        // Verify clicking 27.3+ directly from version selector also opens 544x326 two-route guide when not yet chosen
+        tiles[0].performClick(nil)
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364)
+        click("选择 27.3 及以上")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Selecting 27.3+ on uncommitted 27.3 CH/A must transition to 544x326 two-route guide modal")
         click("关闭")
         tiles[2].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Dismissing route guide without picking must keep showing the guide on next AI tile click")
@@ -1343,6 +1381,74 @@ import QuartzCore
         pickNoSIPBtn!.performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 560 && app.overlay!.body.frame.height == 356, "选免 SIP 路线 must route straight to 560x356 QwenBridge modal")
         click("关闭")
+
+        // Verify trilingual (zh/ja/en) zero-truncation & zero-vertical-overflow on Apple Intelligence version selector & mismatch notices
+        func verifyVersionModalLayout(lang: AppLanguage, expect273Plus: Bool, btn273: String, btnPre273: String, closeTitle: String) {
+            app.showAppleIntelligenceVersionModal()
+            guard let vBody = app.overlay?.body else { fatalError("expected version selector modal in \(lang)") }
+            vBody.layoutSubtreeIfNeeded()
+            precondition(vBody.frame.width == 568 && vBody.frame.height == 364, "version modal geometry must be 568x364")
+            func collectAll<T: NSView>(of type: T.Type, inside root: NSView) -> [T] {
+                var out: [T] = []
+                if let v = root as? T { out.append(v) }
+                for c in root.subviews { out.append(contentsOf: collectAll(of: type, inside: c)) }
+                return out
+            }
+            for tf in collectAll(of: NSTextField.self, inside: vBody) where !tf.isHidden && !tf.stringValue.isEmpty {
+                if tf.lineBreakMode == .byTruncatingTail && tf.frame.height <= 20 {
+                    let neededW = ceil((tf.stringValue as NSString).size(withAttributes: [.font: tf.font!]).width)
+                    precondition(neededW <= tf.frame.width + 2, "version modal single-line label truncated in \(lang): '\(tf.stringValue)' \(neededW)px > \(tf.frame.width)px")
+                } else {
+                    let neededH = ceil(tf.sizeThatFits(NSSize(width: tf.frame.width, height: 200)).height)
+                    precondition(neededH <= tf.frame.height + 2, "version modal wrapping text clipped vertically in \(lang): '\(tf.stringValue)' \(neededH)px > \(tf.frame.height)px")
+                }
+            }
+            for title in [btn273, btnPre273] {
+                guard let btn = findButton(title, inside: vBody) else { fatalError("missing version CTA '\(title)' in \(lang)") }
+                let font = btn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .semibold)
+                let tw = ceil((btn.title as NSString).size(withAttributes: [.font: font]).width)
+                let avail = btn.bounds.width - 20 - (btn.image?.size.width ?? 0) - 5
+                precondition(tw <= avail + 1, "version modal CTA truncated in \(lang): '\(title)' \(tw)px > \(avail)px")
+            }
+            // Click the non-matching version card and verify mismatch notice button widths have zero truncation
+            let mismatchCTA = expect273Plus ? btnPre273 : btn273
+            findButton(mismatchCTA, inside: vBody)!.performClick(nil)
+            guard let noticeBody = app.overlay?.body else { fatalError("expected mismatch notice in \(lang)") }
+            for btn in collectAll(of: LaunchActionButton.self, inside: noticeBody) where btn.frame.height >= 30 {
+                let font = btn.font ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+                let tw = ceil((btn.title as NSString).size(withAttributes: [.font: font]).width)
+                let avail = btn.bounds.width - 20
+                precondition(tw <= avail + 1, "version mismatch notice button truncated in \(lang): '\(btn.title)' \(tw)px > \(avail)px")
+            }
+            click(closeTitle)
+        }
+        let overseasPendingPre273 = makeSnapshot(region: overseas, countrydCombined: ["CN"])
+        let overseasPending273 = SystemEnvironmentSnapshot(
+            hardwareModel: "Mac15,9", architecture: "Apple Silicon (arm64)", isAppleSilicon: true,
+            osVersionString: "Version 27.3 (Build 26C62)", regionClass: overseas,
+            sip: SIPStatusInfo(rawSummary: "Enabled", isEnabled: true, isCustom: false, kextSigningDisabled: false),
+            hasRegionSpoofKext: false, amfiBypassDetected: false, macGPS: nil,
+            detectedProxyClient: .clashYAML, detectedProxyAppName: "Clash Verge", detectedProxyAppPath: nil,
+            primaryLanguage: "en-US", localeIdentifier: "zh-Hans_US", systemRegionCode: "US",
+            countrydPresent: true, countrydLocked: false, countrydCombined: ["CN"], countrydWiFi: ["CN"], countrydGeoIP: ["US"],
+            geoServicesCountryCode: "US", tileGroupStatus: .international,
+            eligibility: .empty, probes: makeProbes()
+        )
+        for (testSnap, is273) in [(qwenCHLocked, true), (chLockedSIP, false), (overseasPending273, true), (overseasPendingPre273, false)] {
+            app.apply(snapshot: testSnap, confirmed: ["gpt.step2"])
+            for (lang, btn273, btnPre273, closeTitle) in [
+                (AppLanguage.zhHans, "选择 27.3 及以上", "选择 27.3 以下", "关闭"),
+                (AppLanguage.ja, "27.3 以降を選択", "27.3 未満を選択", "閉じる"),
+                (AppLanguage.en, "Choose 27.3+", "Choose < 27.3", "Close"),
+            ] {
+                AppLanguageManager.withLanguage(lang) {
+                    verifyVersionModalLayout(lang: lang, expect273Plus: is273, btn273: btn273, btnPre273: btnPre273, closeTitle: closeTitle)
+                }
+            }
+        }
+        // Restore uncommitted 27.3 CH/A snapshot for subsequent route-guide assertions
+        app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
+        rootView.layoutSubtreeIfNeeded()
 
         // Second click on tiles[2] opens QwenBridge modal directly without re-showing the one-time route guide
         tiles[2].performClick(nil)

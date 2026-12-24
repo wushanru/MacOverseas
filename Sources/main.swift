@@ -238,6 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var refreshToken = 0
     #if LAUNCHPAD_TEST
     var lastLaunchedTarget: ScenarioLaunchTarget?
+    var lastOpenedExternalURL: String?
     var testStuckReasonOverride: AppUpdateStuckReason?
     #endif
 
@@ -723,6 +724,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             menu.addItem(MenuClosureItem(L("网络纯净度体检…", ja: "ネットワーク清浄度診断…", en: "Network Cleanliness Check…"), key: "k") { [weak self] in
                 self?.showProxyCleanlinessModal()
             })
+            if state.supportsAppleIntelligenceVersionGuide {
+                menu.addItem(MenuClosureItem(L("Apple 智能版本差异（27.3+ / 以下）…", ja: "Apple Intelligence OS 比較（27.3 以降／未満）…", en: "Apple Intelligence OS Differences (27.3+ vs. Earlier)…")) { [weak self] in
+                    self?.showAppleIntelligenceVersionModal()
+                })
+            }
             if state.snapshot.isEligibleForQwenBridgeUI {
                 menu.addItem(MenuClosureItem(L("千问借壳换大模型（免关 SIP · 27.3+）…", ja: "Qwen ブリッジでモデル切替（SIP 不要 · 27.3+）…", en: "Qwen Bridge: Any AI Model (No SIP · 27.3+)…")) { [weak self] in
                     self?.showQwenBridgeModal()
@@ -1051,6 +1057,196 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Tile Flows
 
+    func showAppleIntelligenceVersionModal() {
+        guard !checking, !busyOperation, let state else { NSSound.beep(); return }
+        let modalW: CGFloat = 568
+        let modalH: CGFloat = 364
+        let body = presentPopover(width: modalW, height: modalH)
+
+        body.place(NSImageView(image: ScenarioID.appleIntelligence.launchIcon), 20, 16, 46, 46)
+            .imageScaling = .scaleProportionallyUpOrDown
+        body.addText(
+            L("Apple 智能 · 先选择系统版本", ja: "Apple Intelligence · 先に OS を選択", en: "Apple Intelligence · Select macOS"),
+            76, 16, 444, 24,
+            size: 17, weight: .bold, alignment: .left
+        )
+        body.addText(
+            state.appleIntelligenceVersionGuideSubtitle,
+            76, 43, 448, 34,
+            size: 11.5, secondary: true, alignment: .left
+        )
+
+        let cards = state.appleIntelligenceVersionCards()
+        let cardY: CGFloat = 86
+        let cardW: CGFloat = 258
+        let cardH: CGFloat = 258
+        let cardGap: CGFloat = 12
+        var primaryCTA: NSButton?
+
+        for (index, info) in cards.enumerated() {
+            let cardX: CGFloat = 20 + CGFloat(index) * (cardW + cardGap)
+            let card = FeedbackCardView(cornerRadius: 14, tone: info.isCurrentMac ? .accent : .neutral)
+            body.place(card, cardX, cardY, cardW, cardH)
+
+            let badgeTint: NSColor
+            if info.isCurrentMac {
+                badgeTint = .controlAccentColor
+            } else if info.band == .macOS273OrLater {
+                badgeTint = .systemGreen
+            } else {
+                badgeTint = .secondaryLabelColor
+            }
+            let pill = GlassBadgePill(text: info.badgeText, tint: badgeTint, fontSize: 10)
+            let pillW = min(cardW - 28, max(96, ceil(pill.fittingSize.width) + 12))
+            card.place(pill, 14, 14, pillW, 20)
+
+            card.addText(info.title, 14, 40, cardW - 28, 22, size: 14.5, weight: .semibold, alignment: .left)
+
+            let subLabel = NSTextField(labelWithString: info.subtitle)
+            subLabel.font = .systemFont(ofSize: 11, weight: .medium)
+            subLabel.textColor = .secondaryLabelColor
+            subLabel.lineBreakMode = .byTruncatingTail
+            subLabel.isSelectable = false
+            card.place(subLabel, 14, 63, cardW - 28, 17)
+
+            let divider = NSBox()
+            divider.boxType = .separator
+            card.place(divider, 14, 85, cardW - 28, 1)
+
+            var by: CGFloat = 93
+            for bullet in info.bullets {
+                let lbl = NSTextField(wrappingLabelWithString: bullet.text)
+                lbl.font = .systemFont(ofSize: 11.5, weight: .regular)
+                lbl.textColor = bullet.isCaution ? .secondaryLabelColor : .labelColor
+                lbl.isSelectable = false
+                card.place(lbl, 14, by, cardW - 28, 34)
+                by += 37
+            }
+
+            let btnSymbol: String
+            if info.isCurrentMac {
+                btnSymbol = "checkmark.circle.fill"
+            } else if info.band == .macOS273OrLater {
+                btnSymbol = "arrow.up.circle"
+            } else {
+                btnSymbol = "clock.arrow.circlepath"
+            }
+            let btn = LaunchActionButton(info.buttonTitle, symbol: btnSymbol, primary: info.isCurrentMac) { [weak self] _ in
+                self?.handleAppleIntelligenceVersionChoice(info.band)
+            }
+            btn.font = .systemFont(ofSize: 12.5, weight: info.isCurrentMac ? .semibold : .medium)
+            card.place(btn, 14, cardH - 46, cardW - 28, 32)
+            if info.isCurrentMac { primaryCTA = btn }
+
+            GlassMotion.enter(card, scale: 0.975, drop: 5, delay: 0.02 + Double(index) * 0.035)
+        }
+
+        if let primaryCTA {
+            window.makeFirstResponder(primaryCTA)
+        }
+    }
+
+    private func handleAppleIntelligenceVersionChoice(_ band: AppleIntelligenceOSBand) {
+        guard let state else { return }
+        let isActual273Plus = state.snapshot.isOnQwenTrackOS
+        let osLabel = state.detectedOSDisplayLabel
+        let softwareUpdateURL = "x-apple.systempreferences:com.apple.Software-Update-Settings.extension"
+
+        switch band {
+        case .macOS273OrLater:
+            if isActual273Plus {
+                openTile(.appleIntelligence, bypassVersionGuide: true)
+                return
+            }
+            if state.snapshot.regionClass.isChinaMainland {
+                showNotice(
+                    title: L("当前本机为 \(osLabel)（低于 27.3）", ja: "本機は \(osLabel)（27.3 未満）です", en: "This Mac Runs \(osLabel) (< 27.3)"),
+                    details: L(
+                        "国行原生 Apple 智能与免关 SIP「Siri 使用任何模型」仅 macOS 27.3 及以上支持。可先前往「系统设置 → 软件更新」升级，或先按 27.3 以下继续海外版解锁。",
+                        ja: "中国版標準 Apple Intelligence と SIP 不要「Siri で任意モデル」は macOS 27.3 以降専用です。先にソフトウェアアップデートするか、27.3 未満のまま海外版解除へ進んでください。",
+                        en: "Native China Apple Intelligence and Zero-SIP \"Any AI for Siri\" require macOS 27.3 or later. Update via Software Update first, or continue with the pre-27.3 overseas unlock."
+                    ),
+                    glyph: "arrow.up.circle.fill",
+                    tint: .systemBlue,
+                    primaryTitle: L("打开软件更新", ja: "ソフトウェア更新", en: "Software Update"),
+                    primaryAction: { [weak self] in
+                        self?.recheckOnReturn = .appleIntelligence
+                        self?.openExternalURL(softwareUpdateURL)
+                    },
+                    secondaryTitle: L("按 27.3 以下继续", ja: "27.3 未満で続行", en: "Continue (< 27.3)"),
+                    secondaryAction: { [weak self] in
+                        self?.openTile(.appleIntelligence, bypassVersionGuide: true)
+                    }
+                )
+            } else {
+                showNotice(
+                    title: L("当前本机为 \(osLabel)（低于 27.3）", ja: "本機は \(osLabel)（27.3 未満）です", en: "This Mac Runs \(osLabel) (< 27.3)"),
+                    details: L(
+                        "外版机型在当前系统即可免关 SIP 解锁海外版 Apple 智能与原生 ChatGPT，无需等待升级；也可前往系统设置更新至最新 macOS。",
+                        ja: "海外モデルはこのまま SIP 不要で Apple Intelligence と純正 ChatGPT を有効化できます（先に OS を更新することも可能です）。",
+                        en: "Overseas Macs can already unlock Global Apple Intelligence & native ChatGPT on this version without disabling SIP—or you can update macOS first."
+                    ),
+                    glyph: "arrow.up.circle.fill",
+                    tint: .systemBlue,
+                    primaryTitle: L("按当前版本继续", ja: "このまま続行", en: "Continue Now"),
+                    primaryAction: { [weak self] in
+                        self?.openTile(.appleIntelligence, bypassVersionGuide: true)
+                    },
+                    secondaryTitle: L("打开软件更新", ja: "ソフトウェア更新", en: "Software Update"),
+                    secondaryAction: { [weak self] in
+                        self?.recheckOnReturn = .appleIntelligence
+                        self?.openExternalURL(softwareUpdateURL)
+                    }
+                )
+            }
+
+        case .beforeMacOS273:
+            if !isActual273Plus {
+                openTile(.appleIntelligence, bypassVersionGuide: true)
+                return
+            }
+            if state.snapshot.isChinaAITrackBlockingChatGPT {
+                showNotice(
+                    title: L("本机已是 \(osLabel)（27.3+）", ja: "本機は \(osLabel)（27.3 以降）です", en: "This Mac Runs \(osLabel) (27.3+)"),
+                    details: L(
+                        "当前处于 macOS 27.3+ 国行千问轨，支持免关 SIP「Siri 使用任何模型」；如果你确定要走与 27.3 以下相同的海外版解锁（含原生 ChatGPT，需恢复模式），点左侧继续。",
+                        ja: "現在は macOS 27.3+ 中国 Qwen 枠のため SIP 不要「Siri で任意モデル」が使えます。27.3 未満と同じ海外フル解除（純正 ChatGPT・要リカバリ）を選ぶ場合は左から続行できます。",
+                        en: "This Mac is on the macOS 27.3+ China Qwen track with Zero-SIP \"Any AI for Siri\". If you specifically want the pre-27.3 style full overseas unlock (native ChatGPT via Recovery Mode), continue on the left."
+                    ),
+                    glyph: "info.circle.fill",
+                    tint: .controlAccentColor,
+                    primaryTitle: L("按 27.3+ 继续", ja: "27.3 以降で続行", en: "Continue (27.3+)"),
+                    primaryAction: { [weak self] in
+                        self?.openTile(.appleIntelligence, bypassVersionGuide: true)
+                    },
+                    secondaryTitle: L("仍走海外版解锁", ja: "海外フル解除へ", en: "Overseas Unlock"),
+                    secondaryAction: { [weak self] in
+                        self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
+                    }
+                )
+            } else {
+                showNotice(
+                    title: L("本机已是 \(osLabel)（27.3+）", ja: "本機は \(osLabel)（27.3 以降）です", en: "This Mac Runs \(osLabel) (27.3+)"),
+                    details: L(
+                        "检测到当前处于 \(osLabel) 海外轨，无需关 SIP 或千问桥接，直接按海外版流程补齐剩余步骤即可启用 Apple 智能与原生 ChatGPT。",
+                        ja: "\(osLabel) の海外枠のため、SIP 変更や Qwen ブリッジ不要でそのまま Apple Intelligence と純正 ChatGPT を設定できます。",
+                        en: "This Mac is already on the \(osLabel) overseas track—no SIP changes or Qwen Bridge needed. Continue directly to finish setting up Apple Intelligence & native ChatGPT."
+                    ),
+                    glyph: "info.circle.fill",
+                    tint: .controlAccentColor,
+                    primaryTitle: L("继续解锁", ja: "このまま続行", en: "Continue"),
+                    primaryAction: { [weak self] in
+                        self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
+                    },
+                    secondaryTitle: L("返回版本对比", ja: "比較へ戻る", en: "Back to Compare"),
+                    secondaryAction: { [weak self] in
+                        self?.showAppleIntelligenceVersionModal()
+                    }
+                )
+            }
+        }
+    }
+
     func showAIRouteGuideModal(originScenario: ScenarioID? = nil) {
         guard !checking, !busyOperation else { NSSound.beep(); return }
         let modalW: CGFloat = 544
@@ -1147,7 +1343,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] in
             guard let self else { return }
             self.defaults.set(true, forKey: self.seenAIRouteGuideKey)
-            self.openTile(overseasTarget, bypassRouteGuide: true)
+            self.openTile(overseasTarget, bypassVersionGuide: true, bypassRouteGuide: true)
         }
     }
 
@@ -1197,8 +1393,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    private func openTile(_ scenario: ScenarioID, bypassRouteGuide: Bool = false, bypassBridgeCovered: Bool = false) {
+    private func openTile(_ scenario: ScenarioID, bypassVersionGuide: Bool = false, bypassRouteGuide: Bool = false, bypassBridgeCovered: Bool = false) {
         guard !checking, !busyOperation, let state else { NSSound.beep(); return }
+        let tileStatus = state.status(for: scenario)
+        if scenario == .appleIntelligence && !bypassVersionGuide {
+            switch tileStatus {
+            case .remaining, .overseasRemaining, .confirm:
+                showAppleIntelligenceVersionModal()
+                return
+            default:
+                break
+            }
+        }
         if !bypassRouteGuide
             && (scenario == .appleIntelligence || scenario == .chatgptExtension)
             && state.shouldOfferAIRouteGuide
@@ -1206,7 +1412,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showAIRouteGuideModal(originScenario: scenario)
             return
         }
-        let tileStatus = state.status(for: scenario)
         if tileStatus == .bridgeCovered && !bypassBridgeCovered {
             let siriTarget = state.availableLaunchTarget(for: .appleIntelligence)
             showNotice(
@@ -1221,7 +1426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 primaryTitle: siriTarget?.buttonTitle,
                 primaryAction: siriTarget.map { target in { [weak self] in self?.launchAvailableTarget(target) } },
                 secondaryTitle: L("仍要切海外版", ja: "海外版へ切替", en: "Switch to Overseas"),
-                secondaryAction: { [weak self] in self?.openTile(scenario, bypassRouteGuide: true, bypassBridgeCovered: true) }
+                secondaryAction: { [weak self] in self?.openTile(scenario, bypassVersionGuide: true, bypassRouteGuide: true, bypassBridgeCovered: true) }
             )
             return
         }
@@ -4693,6 +4898,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func openExternalURL(_ string: String) {
+        #if LAUNCHPAD_TEST
+        lastOpenedExternalURL = string
+        return
+        #else
         guard let url = URL(string: string), NSWorkspace.shared.open(url) else {
             recheckOnReturn = nil
             recheckQwenBridgeOnReturn = false
@@ -4704,6 +4913,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             )
             return
         }
+        #endif
     }
 
     private static func kickstartUserServices(_ labels: [String]) -> Int {

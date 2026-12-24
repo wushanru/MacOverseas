@@ -3474,7 +3474,7 @@ enum ScenarioEvaluator {
         if chinaTrackBlocked {
             if qwenBridgeHealthy {
                 checks0.append(ScenarioCheckItem(
-                    title: L("免关 SIP 千问桥接（27.3+）", ja: "SIP 不要 Qwen ブリッジ（27.3+）", en: "Zero-SIP Qwen Bridge (27.3+)"),
+                    title: L("免关 SIP 千问桥接（仅 27.3）", ja: "SIP 不要 Qwen ブリッジ（27.3 限定）", en: "Zero-SIP Qwen Bridge (27.3 Only)"),
                     value: L("运行中 · \(s.qwenBridge.provider.uppercased()) / \(s.qwenBridge.model)", ja: "稼働中 · \(s.qwenBridge.provider.uppercased()) / \(s.qwenBridge.model)", en: "Running · \(s.qwenBridge.provider.uppercased()) / \(s.qwenBridge.model)"),
                     status: .pass,
                     hint: L("Siri 对话、写作工具、视觉智能与画图已定向转发至你的大模型（CA 仅限千问 3 域名）。", ja: "Siri・作文・視覚・画像生成を設定モデルへ転送中（CA は Qwen 3 ドメイン限定）。", en: "Siri, Writing Tools, Visual Intelligence, and image generation are routed to your custom model (CA scoped strictly to 3 Qwen domains).")
@@ -3506,7 +3506,7 @@ enum ScenarioEvaluator {
                     }
                     if s.regionClass.isChinaMainland {
                         return s.isQwenBridgeBlockedByOS
-                            ? L("macOS 27.3.1+ 已拦截免 SIP 千问桥接，请安装内置 RegionSpoof 伪装区码并重启切回海外 ChatGPT 轨。", ja: "macOS 27.3.1+ では SIP 不要 Qwen ブリッジが制限されるため、内蔵 RegionSpoof で海外 ChatGPT 枠へ切替えてください。", en: "macOS 27.3.1+ blocks Zero-SIP Qwen Bridge; install built-in RegionSpoof and restart to switch to the overseas ChatGPT track.")
+                            ? L("macOS 27.3.1+ 已拦截免 SIP 千问桥接（关 SIP 也无效），请改走半关 SIP（--without kext）+ 内置 RegionSpoof 切回海外 ChatGPT 轨。", ja: "macOS 27.3.1+ は SIP 不要ブリッジ不可（SIP 無効化のみでも不可）。半 SIP（--without kext）＋内蔵 RegionSpoof で海外 ChatGPT 枠へ切替えてください。", en: "macOS 27.3.1+ blocks Zero-SIP Qwen Bridge (disabling SIP alone won't fix it); use half-SIP (--without kext) + built-in RegionSpoof to switch to the overseas ChatGPT track.")
                             : L("可走「内置 RegionSpoof 切海外真 ChatGPT 轨」，也可点底部「免关 SIP 千问借壳」直接把千问换成 GPT / Claude / Gemini。", ja: "内蔵 RegionSpoof で海外 ChatGPT 枠へ切替えるか、下部の「SIP 不要 Qwen ブリッジ」で GPT / Claude / Gemini へ直接転送できます。", en: "Use built-in RegionSpoof to switch to the overseas ChatGPT track, or use Zero-SIP Qwen Bridge below to route Qwen directly to GPT / Claude / Gemini.")
                     }
                     return L("脱离中国账单/定位并刷新资格后重启 1 次 Mac，27.3 会自动重置扩展把千问切换为 ChatGPT。", ja: "中国の請求地域・位置を解除して資格を更新し Mac を 1 回再起動すると、27.3 が自動で Qwen から ChatGPT へ切り替えます。", en: "After clearing China billing/location and refreshing eligibility, restart your Mac once so macOS 27.3 resets the extension from Qwen to ChatGPT.")
@@ -3607,8 +3607,8 @@ enum ScenarioEvaluator {
                     instructions: s.regionClass.isChinaMainland
                         ? (s.isQwenBridgeBlockedByOS
                             ? [
-                                L("安装内置 RegionSpoof 改 LL/A + 外区账单与定位 + 重启，切回海外原生 ChatGPT 扩展", ja: "内蔵 RegionSpoof で LL/A 化＋海外アカウント／位置＋再起動で純正 ChatGPT 拡張へ切替", en: "Install built-in RegionSpoof (LL/A) + overseas billing/location + restart for native ChatGPT"),
-                                L("macOS 27.3.1+ 系统底层要求内置根证书，免关 SIP 本地 CA 千问桥接不再适用（如曾安装请先停用清理）", ja: "macOS 27.3.1+ は内蔵ルート証明書を強制するため SIP 不要ブリッジは非対応（導入済みの場合は停止・削除）", en: "macOS 27.3.1+ enforces System Root TLS, so Zero-SIP Qwen Bridge no longer works (remove it if previously installed)")
+                                L("27.3.1+ 国行方案：半关 SIP（--without kext）+ 内置 RegionSpoof 改 LL/A + 外区账单与定位 + 重启，切回海外原生 ChatGPT 扩展", ja: "27.3.1+ 中国本土版ルート：半 SIP（--without kext）＋内蔵 RegionSpoof で LL/A 化＋海外アカウント／位置＋再起動で純正 ChatGPT 拡張へ切替", en: "27.3.1+ CH/A route: half-SIP (--without kext) + built-in RegionSpoof (LL/A) + overseas billing/location + restart for native ChatGPT"),
+                                L("macOS 27.3.1+ 系统底层要求内置根证书，免关 SIP 本地 CA 千问桥接不再适用（单纯关 SIP 也无效；如曾安装请先停用清理）", ja: "macOS 27.3.1+ は内蔵ルート証明書を強制するため SIP 不要ブリッジは非対応（SIP 無効化のみでも復旧不可・導入済みの場合は停止・削除）", en: "macOS 27.3.1+ enforces System Root TLS, so Zero-SIP Qwen Bridge no longer works (disabling SIP alone won't restore it; remove it if previously installed)")
                             ]
                             : [
                                 L("路线 1（海外真轨）：装内置 RegionSpoof 改 LL/A + 外区账单与定位 + 重启，切回原生 ChatGPT 扩展", ja: "方法 1（海外枠）：内蔵 RegionSpoof で LL/A 化＋海外アカウント／位置＋再起動で純正 ChatGPT へ", en: "Option 1 (Native Overseas): install built-in RegionSpoof (LL/A) + overseas billing/location + restart for native ChatGPT"),
@@ -3706,7 +3706,7 @@ enum ScenarioEvaluator {
                 ? (qwenBridgeHealthy
                     ? L("免关 SIP 千问桥接运行中（\(s.qwenBridge.model)），Siri 对话、写作工具、视觉智能与画图已定向转发至你的大模型。", ja: "SIP 不要の Qwen ブリッジが稼働中（\(s.qwenBridge.model)）。Siri・作文・視覚・画像生成が設定モデルへ転送されます。", en: "Zero-SIP Qwen Bridge is active (\(s.qwenBridge.model)), routing Siri, Writing Tools, Visual Intelligence, and image generation to your custom model.")
                     : (s.isQwenBridgeBlockedByOS
-                        ? L("当前命中中国大陆轨（27.3.1+ 系统已拦截免 SIP 千问桥接），切回海外轨即可使用原生 ChatGPT 扩展。", ja: "現在中国本土枠です（27.3.1+ は SIP 不要ブリッジ非対応）。海外枠へ切替えると純正 ChatGPT 拡張を利用できます。", en: "Currently on the China Mainland track (macOS 27.3.1+ blocks Zero-SIP Qwen Bridge). Switch to the overseas track to use the native ChatGPT extension.")
+                        ? L("当前命中中国大陆轨（27.3.1+ 免 SIP 千问桥接已失效），请走半关 SIP（--without kext）切回海外轨使用原生 ChatGPT 扩展。", ja: "現在中国本土枠です（27.3.1+ は SIP 不要ブリッジ不可）。半 SIP（--without kext）で海外枠へ切替えると純正 ChatGPT 拡張を利用できます。", en: "Currently on the China Mainland track (macOS 27.3.1+ blocks Zero-SIP Qwen Bridge). Use half-SIP (--without kext) to switch to the overseas track for native ChatGPT.")
                         : L("当前命中中国大陆轨（27.3 扩展栏默认显示千问），可切海外轨用原生 ChatGPT，或免关 SIP 启用内置千问桥接换任意大模型。", ja: "現在中国本土枠（27.3 は既定で Qwen 表示）です。海外枠へ切替えるか、SIP 不要の Qwen ブリッジで任意モデルへ転送できます。", en: "Currently on the China Mainland track (27.3 shows Qwen by default). Switch to the overseas track for native ChatGPT, or use Zero-SIP Qwen Bridge to connect any model.")))
                 : L("ChatGPT 扩展由 OpenAI 独立判区，只要 OpenAI 域名与 SiriPreferenceExtension 同时走 TUN 下的支持节点即可。", ja: "ChatGPT 拡張は OpenAI 側で独自に地域判定されます。OpenAI ドメインと SiriPreferenceExtension の両方を TUN 経由の対応ノードに通せば利用できます。", en: "OpenAI checks region independently for ChatGPT Extension; route both OpenAI domains and SiriPreferenceExtension through a supported node over TUN."),
             checks: checks0 + checks1,

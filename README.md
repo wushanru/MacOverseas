@@ -10,7 +10,7 @@
 
 **原生 macOS 跨区 Apple 生态体检与解锁启动台**
 
-一键解锁 **Apple 智能** · **ChatGPT 扩展** · **Siri 接任意模型** · **Apple News** · **国际版地图** · **聚焦与天气** · **iCloud+ 私密代理** · **TV+**  
+一键解锁 **Apple 智能** · **ChatGPT 扩展** · **Siri 接任意模型（27.3）** · **Apple News** · **国际版地图** · **聚焦与天气** · **iCloud+ 私密代理** · **TV+**  
 <sub>开机免密码只读体检 · 内置跨区定位与区码解锁 · AI 相关 3 项仅支持 Apple Silicon（M 系列），Intel 支持其余 5 项免 SIP 功能</sub>
 
 <p>
@@ -68,8 +68,8 @@
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="assets/preview-qwenbridge.png" alt="Siri 使用任何模型：macOS 27.3+ 免关 SIP 接入 Claude / DeepSeek / GPT / Gemini" width="100%" /><br />
-      <sub><b>Siri 使用任何模型（免关 SIP）</b><br />Claude · DeepSeek · GPT · Gemini 绘图</sub>
+      <img src="assets/preview-qwenbridge.png" alt="Siri 使用任何模型：macOS 27.3 (26C62) 免关 SIP 接入 Claude / DeepSeek / GPT / Gemini" width="100%" /><br />
+      <sub><b>Siri 使用任何模型（免关 SIP · 仅 27.3）</b><br />Claude · DeepSeek · GPT · Gemini 绘图</sub>
     </td>
     <td align="center" width="33%">
       <img src="assets/preview-purity.png" alt="网络纯净度 6 维体检与模型 CDN 防卡 13%" width="100%" /><br />
@@ -90,9 +90,9 @@
 
 | 场景 | 系统门槛 | 核心做法 | 需要关 SIP？ |
 |---|---|---|---|
-| **Siri AI / Apple 智能** | **仅 Apple Silicon（Intel 不支持）** + **macOS 15.1+**（中文 / 日语界面 **15.4+**） | 国行 `CH/A` 用内置 `enableMacosAI` 伪装 `LL/A` + 内置一键海外定位 + 外区 ID + 代理 TUN/PCC | 仅国行需调 SIP（外版免） |
-| **Siri ChatGPT 扩展** | **仅 Apple Silicon（Intel 不支持）** + **macOS 15.2+** | 依赖 Apple 智能前置 + OpenAI 支持地区节点（避开香港/大陆）+ 进程走 TUN | 同上 |
-| **Siri 使用任何模型** | **仅 Apple Silicon** + **macOS 27.3（`26C62`）国区千问轨**（`27.3.1+` 已受系统策略拦截） | 免关 SIP 本地桥接，将 macOS 27.3 国区千问扩展接入 **Claude / DeepSeek / GPT / Gemini / 任意自定义模型**并支持实时 SSE 流式传输；**登录内置双模式**：无中国大陆手机号可点「免手机号一键本地授权」，有 `+86` 手机号也可原样透传官方千问登录（**注意：`macOS 27.3.1 (26C91)+` 起苹果在 `Anvil` 强制要求系统内置根证书，本地 CA 桥接在登录与问答阶段均被拦截**，详情见下方 FAQ） | **无需关闭 SIP** |
+| **Siri AI / Apple 智能** | **仅 Apple Silicon（Intel 不支持）** + **macOS 15.1+**（中文 / 日语界面 **15.4+**，含 **27.3.1+**） | 国行 `CH/A` 用内置 **半关 SIP（`--without kext`）+ `enableMacosAI`** 伪装 `LL/A` + 一键海外定位 + 外区 ID + 代理 TUN/PCC（也是 `27.3.1+` 国行唯一推荐 AI 解锁路线） | 仅国行需半关 SIP（外版免） |
+| **Siri ChatGPT 扩展** | **仅 Apple Silicon（Intel 不支持）** + **macOS 15.2+**（含 **27.3.1+**） | 依赖 Apple 智能前置 + OpenAI 支持地区节点（避开香港/大陆）+ 进程走 TUN | 同上 |
+| **Siri 使用任何模型** | **仅 Apple Silicon** + **仅限 macOS 27.3（`26C62`）国区千问轨**（`27.3.1+` 失效，关 SIP 亦无效） | 免关 SIP 本地桥接，将 macOS 27.3 国区千问扩展接入 **Claude / DeepSeek / GPT / Gemini / 任意自定义模型**并支持实时 SSE 流式传输；**登录内置双模式**：无中国大陆手机号可点「免手机号一键本地授权」，有 `+86` 手机号也可原样透传官方千问登录（**注意：`macOS 27.3.1 (26C91)+` 起苹果在 `Anvil` 强制要求系统内置根证书，本地 CA 桥接在登录与问答阶段均已失效且单纯关闭 SIP 无法恢复；`27.3.1+` 国行请改走第 1 项「半关 SIP + `RegionSpoof`」海外方案**，详情见下方 FAQ） | **无需关闭 SIP** |
 | **Apple News & News+** | macOS 13+ | 软件内置一键切美区定位与地区（保留中文/日语界面）+ 美/英/加/澳出口校验 | **无需关闭 SIP** |
 | **国际版苹果地图 & 3D** | macOS 13+ | 软件内置一键切旧金山解锁国际服、3D 建筑、街景与海外公交，去掉高德标 | **无需关闭 SIP** |
 | **聚焦搜索与国际天气** | macOS 13+ | 切换系统地区与 `countryd` 至海外 + 代理放行 `*.smoot.apple.com` | **无需关闭 SIP** |
@@ -111,7 +111,7 @@
 1. 点击顶部蓝色按钮直接下载最新版 `MacOverseas-1.4.3-macOS-Universal.dmg`（或在 **[Releases 页面](https://github.com/yushu-ing/MacOverseas/releases)** 获取 `.zip` 压缩包与 SHA-256 校验文件），双击打开镜像后把 **`Mac解锁助手.app`** 拖入「应用程序」。
 2. 按顶部提示放行打开后，应用会**免密码自动完成只读体检**：一眼看清本机区码（国行 `CH/A` / 已伪装 / 外版）、系统版本门槛、网络纯净度与 8 项外区状态。
 3. **仅解锁 Apple News / 国际版地图 / 聚焦与天气**：**无需关闭 SIP**，直接点对应图标按卡片内指引一键切海外定位即可生效。
-4. **国行 `CH/A` 解锁 Apple 智能与 ChatGPT 扩展（仅限 Apple Silicon M 系列，Intel 芯片不支持）**：点击「Apple 智能」卡片，先按内置 3 步恢复模式引导放开第三方内核扩展（`csrutil enable --without kext`，仅开一扇小窗、不关全套 SIP），再回到软件点 **「一键安装国行区码解锁」** 并前往系统设置批准重启；网络或分流规则拿不准时，随时按 `⇧⌘P` 点 **「交给 AI 全搞定」** 打包脱敏诊断交给本机 AI 助手排查。
+4. **国行 `CH/A` 解锁海外 Apple 智能与 ChatGPT 扩展（含 `macOS 27.3.1+` 半关 SIP 方案，仅限 Apple Silicon M 系列，Intel 不支持）**：点击「Apple 智能」卡片（或 `27.3.1+` 受限提示里的「改走海外解锁」），先按内置 3 步恢复模式引导执行**半关 SIP**（`csrutil enable --without kext`，仅放开第三方内核扩展、不关全套 SIP），再回到软件点 **「一键安装国行区码解锁」** 并前往系统设置批准重启；网络或分流规则拿不准时，随时按 `⇧⌘P` 点 **「交给 AI 全搞定」** 打包脱敏诊断交给本机 AI 助手排查。
 
 ---
 
@@ -131,7 +131,7 @@
 
 - **升级到 `macOS 27.3.1 (26C91)` 及以上后，「Siri 使用任何模型（千问桥接）」登录报「无法登录 / Code 4」或已登录后 Siri 报「千问当前不可用」？**  
   - **已实证的系统级限制（#35）**：苹果在 2026 年 12 月 21 日推送的 `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` 中，在底层 `com.apple.anvil`（`HTTPClient`）新增了**仅允许 TLS 证书链锚定到系统内置只读根证书（System Root）**的强校验（`Rejecting TLS chain not anchored to a system root` / `-999`）。即使本机 CA 已受系统钥匙串信任、登录页 WebView 正常完成回调，后续的令牌交换（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）与已登录后的 Siri 问答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）均会被系统拒绝。
-  - **更新边界与建议**：系统内置根证书库（`SystemRootCertificates.keychain`）受 SSV 与 SIP 只读保护，**在保留 SIP 开启的前提下无法通过软件更新绕过**（免关 SIP 千问桥接目前仅适用于 `macOS 27.3 (26C62)`）。① 若已安装桥接并升级到 `27.3.1+`，请在软件 **「安全回退（`⌘0`）」** 或千问桥接页点击 **「停用并彻底清理」** 恢复原生官方千问；② **不建议降级回 `27.3`**（`27.3.1` 修复了 BoringSSL `CVE-2026-114015` 等高危安全漏洞）；③ 国行 Apple Silicon Mac 如需改用海外原生 ChatGPT 扩展，可改走「Apple 智能」内置的 `RegionSpoof` 区码解锁路线（`csrutil enable --without kext`，不关闭全套 SIP）。
+  - **更新边界、关 SIP 说明与 `27.3.1+` 解决方案**：系统内置根证书库（`SystemRootCertificates.keychain`）受 SSV 与 SIP 只读保护，**无论保留 SIP 开启还是单纯关闭 SIP（`csrutil disable`），本地 CA 都不会被系统认可为内置 System Root，因此无法恢复千问桥接**（强拆 SSV / 关 AMFI 会破坏系统 OTA 与 Apple 智能云端 PCC，本软件绝不采用；免关 SIP 千问桥接目前**仅适用于 `macOS 27.3 (26C62)`**）。① 若已安装桥接并升级到 `27.3.1+`，请在软件 **「安全回退（`⌘0`）」** 或千问桥接页点击 **「停用并彻底清理」** 恢复原生官方千问；② **不建议降级回 `27.3`**（`27.3.1` 修复了 BoringSSL `CVE-2026-114015` 等高危安全漏洞）；③ **`macOS 27.3.1+` 国行解决方案**：改走本软件「Apple 智能」内置的 **「半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof` 区码解锁」**，切回海外轨（`LL/A`）即可在 `27.3.1+` 照常启用**海外版 Apple 智能 + 原生 ChatGPT 扩展**（不依赖本地 CA/MITM）。
 - **没有中国大陆 `+86` 手机号怎么登录「Siri 使用任何模型」？海外版 Mac 临时想体验怎么办？**  
   - **免手机号双模式登录**：启用本软件的免 SIP 千问桥接后，在系统设置点击「登录千问」会自动弹出本地双选页——**无中国手机号（含海外用户）**直接点 **「免手机号 · 一键本地快捷授权」**，纯本机完成 OAuth 授权且零数据发往阿里；**有中国大陆手机号**并希望保留官方登录态的用户，可点下方 **「使用官方千问登录」** 原样透明透传。
   - **海外版 Mac（`LL/A` / `J/A` 等）免关 SIP 临时反切国区轨**：按 macOS 27.3 官方 `OSEligibility`（`ChinaPolicy`）策略，非国行机器在 `countryd` 定位锁定为 `CN` 且「媒体与购买项目」账单区为 `CN`（或退出媒体与购买项目登录）并重启后可命中千问轨（苹果白名单原生允许 `en-US` / `en-GB` 等英文系统），随后即可配合上述免手机号本地授权使用任意大模型。**注意代价**：停留在国区轨期间会暂时失去 Apple News、国际版苹果地图与外区原生 ChatGPT，且登回外区 App Store 后会被系统切回海外轨，因此目前仅作为海外极客的临时体验方案。
@@ -159,7 +159,7 @@
 - **切海外定位会影响其他软件或系统时区吗？**  
   本工具仅写入 `locationd` 模拟坐标与锁定 `countryd` 国家码，**不会直接修改时区**；但如果开启了 **系统设置 → 通用 → 日期与时间 → 使用当前位置自动设置时区**，系统可能会按模拟位置切到美西时间，建议关闭该自动开关并固定本地时区。仅依赖 macOS 系统定位（CoreLocation）的应用（如系统天气「当前位置」、网页地理定位、查找）会读到模拟位置，不影响只看 IP 或不读定位的软件，随时可在 **「安全回退（`⌘0`）」** 一键还原。
 - **macOS 系统更新后会失效吗？需要关闭自动更新吗？**  
-  不需要长期关闭安全更新。常规小版本更新一般不受影响；升级 macOS 大版本或 Beta 前，先点 **「安全回退（`⌘0`）」** 一键恢复定位与国家码（必要时卸载扩展），升完再一键切回或刷新资格即可。
+  不需要长期关闭安全更新。除免关 SIP 千问桥接仅限 `macOS 27.3 (26C62)`（升级到 `27.3.1+` 后失效且关 SIP 亦无法恢复，国行请改走内置**半关 SIP `csrutil enable --without kext` + `RegionSpoof`** 解锁海外版 Apple 智能与原生 ChatGPT）外，其余 7 项在常规小版本更新后一般不受影响；升级 macOS 大版本或 Beta 前，先点 **「安全回退（`⌘0`）」** 一键恢复定位与国家码（必要时卸载扩展），升完再一键切回或刷新资格即可。
 - **为什么开出来 Siri 还是「走马灯」/ 没用上新版 LLM Siri，或模型下载卡 13%？**  
   屏幕边缘彩色流光（跑马灯/走马灯）本身就是基础 Apple 智能激活后的新 Siri 动效；接入 ChatGPT 需在 **系统设置 → Apple 智能与 Siri** 启用 ChatGPT 扩展并使用 OpenAI 支持地区节点（避开香港/大陆）；新版 LLM Siri（`AMERICIUM / Linwood`）目前仍由苹果服务端灰度推送且要求英文系统语言；若模型下载卡 13%，点顶栏 **「纯净度（`⌘K`）」** 一键复制 `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` 规则直连国内苹果 CDN 即可跑满速。
 
@@ -177,7 +177,7 @@
 - **日常打开与全部体检**：纯只读，**无需管理员密码**。
 - **仅当你主动点击执行并确认以下操作时**，系统密码框会明确提示「Mac解锁助手需要管理员权限」：
   - **一键切海外定位 / 一键恢复**：修改 `/var/db/locationd` 定位配置与 `/private/var/db/com.apple.countryd/countryCodeCache.plist`（首次修改前自动备份至 `/var/db/mac-location-preferences-probe/`，请勿手动删除）。
-  - **Siri 使用任何模型（macOS 27.3+ 千问桥接，仅主动启用时）**：写入或移除 `/Library/Application Support/MacOverseas/QwenBridge/`（经 SHA-256 验签的 `MacQwenBridgeHelper`）、`/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`、系统钥匙串中的本机限定 CA（`nameConstraints = critical`，**严格仅限千问 3 域名**，签发叶证书后即粉碎 `ca.key`）以及 `/etc/hosts` 专用 `# MacOverseas-QwenBridge-BEGIN/END` 标记块；API Key 另以用户专属 `0600` 缓存在 `~/Library/Application Support/MacOverseas/qwenbridge-client.json`（卸载时同步彻底清理，**全程免关 SIP**）。
+  - **Siri 使用任何模型（仅限 macOS 27.3 `26C62` 千问桥接，仅主动启用时）**：写入或移除 `/Library/Application Support/MacOverseas/QwenBridge/`（经 SHA-256 验签的 `MacQwenBridgeHelper`）、`/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`、系统钥匙串中的本机限定 CA（`nameConstraints = critical`，**严格仅限千问 3 域名**，签发叶证书后即粉碎 `ca.key`）以及 `/etc/hosts` 专用 `# MacOverseas-QwenBridge-BEGIN/END` 标记块；API Key 另以用户专属 `0600` 缓存在 `~/Library/Application Support/MacOverseas/qwenbridge-client.json`（卸载时同步彻底清理，**全程免关 SIP**）。
   - **国行区码解锁安装 / 刷新 / 卸载**：写入或移除 `/Library/Extensions/RegionSpoof.kext`、`/Library/Application Support/MacOverseas/region-kext-load.sh` 与 `/Library/LaunchDaemons/com.local.regionkext.plist`。
   - **旧版 Apple CDN 临时 hosts 还原**：仅清理 `/etc/hosts` 中历史遗留的加速标记行（v1.1.0 不再主动写入 `/etc/hosts`）。
 
@@ -224,8 +224,8 @@ shasum -a 256 MacOverseas-1.4.3-macOS-Universal.dmg
 
 ### 适用问题速查
 
-- **国行 Mac（`CH/A`）想开 Apple 智能（Apple Intelligence）与 ChatGPT 扩展**：内置经 SHA-256 校验的 `RegionSpoof` 区码解锁（仅需 `csrutil enable --without kext`，不关全套 SIP）、一键海外定位、资格核查与 TUN/PCC 分流引导。
-- **想免关 SIP 把 macOS 27.3+ Siri / 写作工具接入任意大模型**：内置免关 SIP 千问本地桥接（限定 3 域名 `nameConstraints` 本地 CA），实时 SSE 接入 **Claude、DeepSeek、GPT、Gemini、Grok 或自定义 OpenAI/Anthropic API**；无中国大陆 `+86` 手机号也可一键本地快捷授权。
+- **国行 Mac（`CH/A`）想开海外 Apple 智能与 ChatGPT 扩展（含 `macOS 27.3.1+` 半关 SIP 方案）**：内置经 SHA-256 校验的 `RegionSpoof` 区码解锁（仅需半关 SIP `csrutil enable --without kext`，不关全套 SIP）、一键海外定位、资格核查与 TUN/PCC 分流引导。
+- **想免关 SIP 把 `macOS 27.3 (26C62)` Siri / 写作工具接入任意大模型**：内置免关 SIP 千问本地桥接（限定 3 域名 `nameConstraints` 本地 CA），实时 SSE 接入 **Claude、DeepSeek、GPT、Gemini、Grok 或自定义 OpenAI/Anthropic API**；无中国大陆 `+86` 手机号也可一键本地快捷授权（`27.3.1+` 已受系统内置根证书校验限制且关 SIP 无效，请改走上方半关 SIP 海外方案）。
 - **想免关 SIP 解锁 Apple News、国际版 3D 苹果地图（去高德标）、聚焦搜索、国际天气、iCloud+ 私密代理或 Apple TV+**：全程不改 SIP、不装内核扩展、保留中文/日语界面；针对 `Feed Unavailable` 与地图重启回退高德内置针对性规则与免密码重置。
 - **Apple 智能模型下载卡 13% 或不知如何配 Clash / Surge / Shadowrocket / 软路由规则**：顶栏 `⌘K` 6 维网络纯净度体检一键输出 `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` 防卡规则；`⇧⌘P` 打包脱敏诊断直接交给本机 AI 助手排查（绝不自动发送）。
 - **担心系统升级或想随时还原**：`⌘0` 安全回退一键还原位置、`countryd`、地图缓存、千问桥接或区码扩展，与 [MacGPS](https://github.com/chuupiAye/macgps) 共用同一份原始备份。
@@ -249,7 +249,7 @@ shasum -a 256 MacOverseas-1.4.3-macOS-Universal.dmg
 
 **MacOverseas (Mac解锁助手)** is a free, open-source native Swift/AppKit macOS unlock launchpad (`macOS 13–27`, Universal 2 for Apple Silicon & Intel, Liquid Glass UI on `macOS 26+`) designed to safely diagnose and **unlock region-restricted Apple features on Mac**:
 
-- **Unlock Apple Intelligence, ChatGPT Siri Extension & Any AI for Siri**: Supports China-mainland (`CH/A`) and global Macs (Apple Silicon M-series), featuring built-in `RegionSpoof` and zero-SIP **Siri Any-Model Bridge** (`macOS 27.3+` Qwen track connecting Siri & Writing Tools to **Claude, DeepSeek, GPT, Gemini, Grok, or any custom OpenAI/Anthropic-compatible LLM** with no `+86` phone needed).
+- **Unlock Apple Intelligence, ChatGPT Siri Extension & Any AI for Siri**: Supports China-mainland (`CH/A`) and global Macs (Apple Silicon M-series), featuring built-in half-SIP `RegionSpoof` (`csrutil enable --without kext`, including **`macOS 27.3.1+`**) and zero-SIP **Siri Any-Model Bridge** (**`macOS 27.3 (26C62)` only**; blocked on `27.3.1+` even with SIP disabled, connecting Siri & Writing Tools to **Claude, DeepSeek, GPT, Gemini, Grok, or any custom OpenAI/Anthropic-compatible LLM** with no `+86` phone needed).
 - **Zero-SIP Mac Unlock Scenarios**: Unlock **Apple News & News+**, **Global 3D Apple Maps (Look Around)**, **Spotlight & International Weather**, **iCloud+ Private Relay**, and **Apple TV+ / Books / Podcasts / Music** with built-in location/country-code lock and read-only proxy routing rules.
 - **Read-Only Startup Diagnostics & Safe Rollback**: Zero `sudo` on launch, 6-dimension proxy cleanliness & Apple CDN 13%-stuck checks, anonymized diagnostic reports, and one-click rollback before macOS updates.
 
@@ -292,6 +292,6 @@ shasum -a 256 MacOverseas-1.4.3-macOS-Universal.dmg
 
 - 定位、国家码与安全还原引擎：**[chuupiAye/macgps](https://github.com/chuupiAye/macgps)**（MIT License）
 - 内置国行 macOS Apple 智能区码解锁组件（`RegionSpoof.kext`、`install.sh`）：**[SkyBlue997/enableMacosAI](https://github.com/SkyBlue997/enableMacosAI)**（Apache License 2.0，完整许可证与修改声明位于 `Vendor/enableMacosAI/LICENSE`、`Vendor/enableMacosAI/NOTICE.txt` 及 App Bundle 内）
-- macOS 27.3+ 千问扩展 SSE 协议字段兼容参考：**[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)**（MIT License，完整声明位于 `Helper/NOTICE-QwenBridge.txt` 及 App Bundle 内）
+- macOS 27.3 千问扩展 SSE 协议字段兼容参考：**[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)**（MIT License，完整声明位于 `Helper/NOTICE-QwenBridge.txt` 及 App Bundle 内）
 
 为防止第三方闭源套壳、二次打包倒卖或私自植入商业代理/中转服务，本仓库原创代码采用 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 开源（历史 `v1.2.3` 及之前版本继续遵循原 MIT 协议；任何基于本项目的二次修改与分发须同步按 GPL-3.0 开源并保留版权声明）；内置第三方组件 `enableMacosAI` 沿用其原始 [Apache-2.0 License](Vendor/enableMacosAI/LICENSE)。

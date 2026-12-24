@@ -81,7 +81,7 @@ enum LaunchTileStatus: Equatable {
         case .bridgeNeedsQwen: return L("待开千问", ja: "Qwen 未有効", en: "Enable Qwen")
         case .bridgeStopped: return L("未运行", ja: "停止中", en: "Stopped")
         case .bridgeReady: return L("免 SIP 可用", ja: "SIP 不要", en: "No-SIP Ready")
-        case .bridgeOSOnly: return L("27.3 专有", ja: "27.3 専用", en: "27.3+ Only")
+        case .bridgeOSOnly: return L("27.3 专有", ja: "27.3 専用", en: "27.3 Only")
         case .bridgeOSBlocked(let installed):
             return installed
                 ? L("27.3.1 需清理", ja: "27.3.1 要削除", en: "Remove (27.3.1)")
@@ -259,14 +259,14 @@ struct LaunchpadState {
         if isOverseas {
             subtitle273Plus = L("海外轨直通 · 免关 SIP", ja: "海外枠をそのまま利用 · SIP不要", en: "Overseas track · No SIP needed")
         } else if isBridgeBlocked {
-            subtitle273Plus = L("国行原生自带 · 27.3.1+ 桥接受限", ja: "中国版標準 · 27.3.1+ 橋制限", en: "Native AI · Bridge blocked 27.3.1+")
+            subtitle273Plus = L("27.3.1+ 推荐半关 SIP 解锁海外版", ja: "27.3.1+ は半 SIP で海外版解除", en: "27.3.1+: Half-SIP Global Unlock")
         } else {
             subtitle273Plus = L("双路线可选：免 SIP 桥接 / 海外版", ja: "2ルート選択可：SIP不要橋 / 海外版", en: "2 routes: Zero-SIP Bridge / Global")
         }
 
         let secondBullet273Plus: AppleIntelligenceVersionBullet = isBridgeBlocked
             ? AppleIntelligenceVersionBullet(
-                text: L("△ 免 SIP 换模型仅限 27.3（27.3.1+ 已受限）", ja: "△ SIP不要モデル切替は 27.3 のみ（27.3.1+ 制限）", en: "△ Zero-SIP bridge is 27.3 only (blocked 27.3.1+)"),
+                text: L("✕ 桥接仅限 27.3（27.3.1+ 关 SIP 也无效）", ja: "✕ 橋は 27.3 限定（27.3.1+ SIP 無効も不可）", en: "✕ Bridge is 27.3 only (SIP off won't fix 27.3.1+)"),
                 isCaution: true
             )
             : AppleIntelligenceVersionBullet(
@@ -275,8 +275,10 @@ struct LaunchpadState {
             )
 
         let thirdBullet273Plus: String
-        if isChina {
-            thirdBullet273Plus = L("✓ 也可进恢复模式解锁海外版 + 原生 ChatGPT", ja: "✓ リカバリで海外フル版＋純正ChatGPT解除も可", en: "✓ Or unlock Global AI + ChatGPT (Recovery)")
+        if isChina && isBridgeBlocked {
+            thirdBullet273Plus = L("✓ 27.3.1+ 改走半关 SIP 解海外版 + ChatGPT", ja: "✓ 27.3.1+ は半 SIP で海外版＋ChatGPT 解除", en: "✓ 27.3.1+: Half-SIP kext for Global AI + ChatGPT")
+        } else if isChina {
+            thirdBullet273Plus = L("✓ 也可半关 SIP 解锁海外版 + 原生 ChatGPT", ja: "✓ 半 SIP（kext）で海外フル版＋ChatGPT も可", en: "✓ Or half-SIP kext for Global AI + ChatGPT")
         } else if isOverseas {
             thirdBullet273Plus = L("✓ 外版免关 SIP 直接启用海外版 + 原生 ChatGPT", ja: "✓ 海外版は SIP 不要で純正 ChatGPT まで利用可", en: "✓ Overseas Macs use Global AI + ChatGPT (no SIP)")
         } else {
@@ -558,7 +560,9 @@ struct LaunchpadState {
             if snapshot.regionClass.isChinaMainland {
                 if snapshot.sip.kextSigningDisabled {
                     return LaunchNextAction(
-                        summary: L("恢复模式已放行！直接在软件内一键安装内置国行区码解锁（RegionSpoof），无需跳 GitHub 或敲终端。", ja: "リカバリ設定は完了しています！内蔵の地域コード解除（RegionSpoof）をそのままワンクリックで導入できます。", en: "Recovery Mode is ready. Install the built-in RegionSpoof unlock right here—no GitHub downloads or Terminal needed."),
+                        summary: snapshot.isQwenBridgeBlockedByOS
+                            ? L("27.3.1+ 半关 SIP 已放行！直接在软件内一键安装内置国行区码解锁（RegionSpoof），重启即切海外版 Apple 智能 + 原生 ChatGPT。", ja: "27.3.1+ の半 SIP 設定済みです！内蔵の地域コード解除（RegionSpoof）をワンクリック導入して再起動すると海外版 Apple Intelligence＋ChatGPT が有効になります。", en: "Half-SIP is ready on 27.3.1+. Install built-in RegionSpoof in one click and restart to enable Global Apple Intelligence & native ChatGPT.")
+                            : L("恢复模式已放行！直接在软件内一键安装内置国行区码解锁（RegionSpoof），无需跳 GitHub 或敲终端。", ja: "リカバリ設定は完了しています！内蔵の地域コード解除（RegionSpoof）をそのままワンクリックで導入できます。", en: "Recovery Mode is ready. Install the built-in RegionSpoof unlock right here—no GitHub downloads or Terminal needed."),
                         buttonLabel: L("一键安装国行区码解锁", ja: "地域コード解除をインストール", en: "Install Region Unlock"),
                         destination: .builtInRegionSpoofInstall,
                         canRefreshPCC: false,
@@ -566,7 +570,9 @@ struct LaunchpadState {
                     )
                 }
                 return LaunchNextAction(
-                    summary: L("国行可改区码！只需先在开机恢复模式放行 1 次第三方扩展，重启回来即可在本软件内一键安装。", ja: "中国本土版でも解除可能です！まずリカバリモードで 1 回だけ拡張を許可し、再起動後にアプリ内でワンクリック導入します。", en: "Mainland China Macs can be unlocked. Allow third-party extensions once in Recovery Mode, restart, then install in one click here."),
+                    summary: snapshot.isQwenBridgeBlockedByOS
+                        ? L("macOS 27.3.1+ 国行海外方案：先在恢复模式半关 SIP（--without kext）放行 1 次第三方扩展，重启回来即可一键安装区码解锁。", ja: "macOS 27.3.1+ 中国本土版の海外ルート：リカバリで半 SIP（--without kext）許可を 1 回行い、再起動後に内蔵解除をワンクリック導入します。", en: "macOS 27.3.1+ CH/A overseas solution: enable half-SIP (--without kext) once in Recovery Mode, restart, then install RegionSpoof in one click.")
+                        : L("国行可改区码！只需先在开机恢复模式放行 1 次第三方扩展，重启回来即可在本软件内一键安装。", ja: "中国本土版でも解除可能です！まずリカバリモードで 1 回だけ拡張を許可し、再起動後にアプリ内でワンクリック導入します。", en: "Mainland China Macs can be unlocked. Allow third-party extensions once in Recovery Mode, restart, then install in one click here."),
                     buttonLabel: L("查看 3 步恢复模式引导", ja: "リカバリ 3 ステップガイドを見る", en: "View 3-Step Recovery Guide"),
                     destination: .builtInRecoveryGuide,
                     canRefreshPCC: false,
@@ -640,9 +646,11 @@ struct LaunchpadState {
             if snapshot.regionClass.isChinaMainland {
                 if snapshot.sip.kextSigningDisabled {
                     return LaunchNextAction(
-                        summary: onQwenOS
-                            ? L("国行 CH/A 在 27.3 默认锁死千问（仅换账号或挂代理切不掉）；恢复模式已放行，一键安装内置区码解锁并重启即可切回 ChatGPT。", ja: "中国本土版 CH/A は 27.3 で既定が Qwen に固定されます。リカバリ許可済みのため、内蔵地域コード解除を導入し再起動すると ChatGPT へ切り替わります。", en: "Mainland China (CH/A) Macs lock Siri to Qwen on 27.3 (changing account or proxy alone won't switch it). Recovery Mode is ready—install the built-in region unlock and restart to restore ChatGPT.")
-                            : L("恢复模式已放行，一键安装内置国行区码解锁并重启即可解锁 Apple 智能与 ChatGPT 扩展。", ja: "リカバリ設定は完了しています。内蔵の地域コード解除を導入して再起動すると ChatGPT 拡張を有効にできます。", en: "Recovery Mode is ready. Install the built-in region unlock and restart to enable Apple Intelligence and the ChatGPT extension."),
+                        summary: snapshot.isQwenBridgeBlockedByOS
+                            ? L("27.3.1+ 半关 SIP 已放行；一键安装内置区码解锁并重启，即可脱离千问轨切回海外版与原生 ChatGPT。", ja: "27.3.1+ の半 SIP 設定済みです。内蔵の地域コード解除を導入し再起動すると Qwen 枠から純正 ChatGPT へ切替わります。", en: "Half-SIP is ready on 27.3.1+. Install built-in RegionSpoof and restart to leave the Qwen track for native ChatGPT.")
+                            : (onQwenOS
+                                ? L("国行 CH/A 在 27.3 默认锁死千问（仅换账号或挂代理切不掉）；恢复模式已放行，一键安装内置区码解锁并重启即可切回 ChatGPT。", ja: "中国本土版 CH/A は 27.3 で既定が Qwen に固定されます。リカバリ許可済みのため、内蔵地域コード解除を導入し再起動すると ChatGPT へ切り替わります。", en: "Mainland China (CH/A) Macs lock Siri to Qwen on 27.3 (changing account or proxy alone won't switch it). Recovery Mode is ready—install the built-in region unlock and restart to restore ChatGPT.")
+                                : L("恢复模式已放行，一键安装内置国行区码解锁并重启即可解锁 Apple 智能与 ChatGPT 扩展。", ja: "リカバリ設定は完了しています。内蔵の地域コード解除を導入して再起動すると ChatGPT 拡張を有効にできます。", en: "Recovery Mode is ready. Install the built-in region unlock and restart to enable Apple Intelligence and the ChatGPT extension.")),
                         buttonLabel: L("一键安装国行区码解锁", ja: "地域コード解除をインストール", en: "Install Region Unlock"),
                         destination: .builtInRegionSpoofInstall,
                         canRefreshPCC: false,
@@ -650,9 +658,11 @@ struct LaunchpadState {
                     )
                 }
                 return LaunchNextAction(
-                    summary: onQwenOS
-                        ? L("国行 CH/A 在 27.3 默认锁死千问；先在恢复模式放行 1 次第三方扩展，回来一键安装区码解锁即可切回 ChatGPT。", ja: "中国本土版 CH/A は 27.3 で既定が Qwen に固定されます。リカバリで 1 回だけ拡張を許可し、再起動後に内蔵解除を導入すると ChatGPT へ戻せます。", en: "Mainland China (CH/A) Macs lock Siri to Qwen on 27.3. Allow third-party extensions once in Recovery Mode, then install the region unlock here to switch back to ChatGPT.")
-                        : L("国行 CH/A 需先解锁硬件区码；在恢复模式放行 1 次第三方扩展，回来一键安装即可启用 ChatGPT 扩展。", ja: "中国本土版 CH/A はハードウェア地域コード解除が必要です。リカバリで 1 回拡張を許可し、再起動後に内蔵解除を導入してください。", en: "Mainland China (CH/A) Macs require a region unlock. Allow third-party extensions once in Recovery Mode, then install the region unlock here."),
+                    summary: snapshot.isQwenBridgeBlockedByOS
+                        ? L("27.3.1+ 免 SIP 桥接已失效；先在恢复模式半关 SIP（--without kext）放行 1 次扩展，回来一键安装即可切回原生 ChatGPT。", ja: "27.3.1+ は SIP 不要ブリッジ不可。リカバリで半 SIP（--without kext）許可を 1 回行い、内蔵解除を導入すると純正 ChatGPT へ切替わります。", en: "Zero-SIP bridge is blocked on 27.3.1+. Enable half-SIP (--without kext) once in Recovery Mode, then install RegionSpoof here to restore native ChatGPT.")
+                        : (onQwenOS
+                            ? L("国行 CH/A 在 27.3 默认锁死千问；先在恢复模式放行 1 次第三方扩展，回来一键安装区码解锁即可切回 ChatGPT。", ja: "中国本土版 CH/A は 27.3 で既定が Qwen に固定されます。リカバリで 1 回だけ拡張を許可し、再起動後に内蔵解除を導入すると ChatGPT へ戻せます。", en: "Mainland China (CH/A) Macs lock Siri to Qwen on 27.3. Allow third-party extensions once in Recovery Mode, then install the region unlock here to switch back to ChatGPT.")
+                            : L("国行 CH/A 需先解锁硬件区码；在恢复模式放行 1 次第三方扩展，回来一键安装即可启用 ChatGPT 扩展。", ja: "中国本土版 CH/A はハードウェア地域コード解除が必要です。リカバリで 1 回拡張を許可し、再起動後に内蔵解除を導入してください。", en: "Mainland China (CH/A) Macs require a region unlock. Allow third-party extensions once in Recovery Mode, then install the region unlock here.")),
                     buttonLabel: L("查看 3 步恢复模式引导", ja: "リカバリ 3 ステップガイドを見る", en: "View 3-Step Recovery Guide"),
                     destination: .builtInRecoveryGuide,
                     canRefreshPCC: false,

@@ -5,13 +5,21 @@ All notable changes to **Mac解锁助手（MacOverseas）** are documented in th
 ## [Unreleased]
 
 ### 更新内容
+- **完善 `macOS 27.3.1+` 半关 SIP（`--without kext`）海外版解决方案引导，并收紧全仓库「仅限 `27.3`」与「关 SIP 亦无法恢复千问桥接」标注**：
+  - 在「Apple 智能」版本对比弹窗、步骤卡片（`ai.step1` / `gpt.step0`）、恢复模式 3 步引导及「Siri 使用任何模型」`27.3.1+` 受限/待清理弹窗中，明确标示 `macOS 27.3.1+` 本地 CA 千问桥接已失效且**单纯关闭 SIP 也无法恢复**，并直通内置 **半关 SIP（`csrutil enable --without kext`，不关全套 SIP）+ `RegionSpoof`** 海外版 Apple 智能与原生 ChatGPT 解决方案；
+  - 清理代码、三语 README 与网页指南中残留的 `macOS 27.3+` 千问桥接措辞，统一收紧为 `macOS 27.3 (26C62)` 限定（含英文瓷砖 `.bridgeOSOnly` 修正为 `27.3 Only`），同步补齐三语 README「系统更新后会失效吗」FAQ 与网页诊断器（`docs/engine.js`）半关 SIP 建议。
 - **精简并聚焦三语 README 顶部首屏**：移除重复的语言/芯片/系统描述、中/日文页中冗余的英文副段、重复的 `Languages` 徽章与 `Liquid Glass 26+` 字样，同时在首屏精炼展示全部 8 大核心解锁功能与免密码只读/芯片边界说明，并同步修正 `README.ja.md` 语言切换路径说明。
 
 ### 修改内容
-- `README.md`、`README.ja.md`、`README.en.md`：精简顶部 Hero 文案与徽章栏。
+- `Sources/CompanionCore.swift`、`Sources/LaunchpadLogic.swift`、`Sources/main.swift`：更新 `27.3.1+` 体检说明、版本对比卡、步骤指引、受限弹窗与恢复模式标题/说明，凸显半关 SIP（`--without kext`）海外版方案与「单纯关 SIP 无法恢复千问桥接」，修正英文 `.bridgeOSOnly` 标签为 `27.3 Only`。
+- `README.md`、`README.ja.md`、`README.en.md`、`docs/index.html`、`docs/llms.txt`、`docs/engine.js`：统一将千问桥接版本标注收紧为 `27.3 (26C62)`，补充 `27.3.1+` 半关 SIP 海外版方案与关 SIP 边界说明；精简顶部 Hero 文案与徽章栏。
+- `Tests/main.swift`、`Tests/LaunchpadTests.swift`：补充 `27.3.1+` 半关 SIP 引导、关 SIP 边界与英文 `27.3 Only` 回归单测。
+
+### 原因与踩坑
+- 此前 `v1.4.1` 虽已在底层门控与主表标注 `27.3.1+` 拦截，但部分文档/体检文案仍残余 `27.3+` 字样，且未明确告知用户「单纯关闭 SIP 也救不了千问桥接，但半关 SIP（`--without kext`）+ `RegionSpoof` 仍可在 `27.3.1+` 解锁海外版 Apple 智能与原生 ChatGPT」，易引发误关全套 SIP 或误以为 `27.3.1+` 彻底无解。
 
 ### 验证方式
-- 运行 `python3 Tools/loop/audit_repo.py --ci` 核验三语 README 版本一致性与资源链接完整。
+- 运行 `node --check docs/engine.js`、完整 `bash build.sh /tmp/MacOverseas-verify.app`（28 项 CompanionCore/Swift↔JS 单测 + 10 项 QwenBridge 单测 + Launchpad 三语像素零截断与 `27.3.1+` 半关 SIP 回归单测 + Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全量通过。
 
 ---
 

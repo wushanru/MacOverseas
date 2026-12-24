@@ -1244,9 +1244,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     showNotice(
                         title: L("本机已是 \(osLabel)（27.3.1+）", ja: "本機は \(osLabel)（27.3.1+）です", en: "This Mac Runs \(osLabel) (27.3.1+)"),
                         details: L(
-                            "当前处于 \(osLabel) 国行千问轨（原生自带 Apple 智能，免 SIP 千问桥接已被系统拦截）；如需解锁海外完整版与原生 ChatGPT（需恢复模式），点右侧直接继续即可。",
-                            ja: "現在は \(osLabel) 中国 Qwen 枠です（標準 Apple Intelligence 対応・SIP 不要ブリッジは OS 制限）。海外フル版＋純正 ChatGPT（要リカバリ）は右からそのまま続行できます。",
-                            en: "This Mac is on the \(osLabel) China Qwen track (native Apple Intelligence included; Zero-SIP bridge is blocked by the OS). Continue on the right for full overseas unlock & native ChatGPT (Recovery Mode)."
+                            "当前处于 \(osLabel) 国行千问轨（免 SIP 桥接已失效且关 SIP 亦无效）；27.3.1+ 国行解锁海外完整版与原生 ChatGPT 请走内置半关 SIP（--without kext）方案，点右侧直接继续。",
+                            ja: "現在は \(osLabel) 中国 Qwen 枠です（SIP 不要ブリッジは不可・SIP 無効化のみでも不可）。27.3.1+ で海外フル版＋純正 ChatGPT を有効化する半 SIP（--without kext）手順へ右からそのまま進めます。",
+                            en: "This Mac is on the \(osLabel) China Qwen track (Zero-SIP bridge is blocked even if SIP is disabled). Continue on the right for the built-in half-SIP (--without kext) overseas unlock & native ChatGPT."
                         ),
                         glyph: "info.circle.fill",
                         tint: .controlAccentColor,
@@ -1421,11 +1421,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showQwenBridgeModal()
         case .bridgeOSOnly:
             showNotice(
-                title: L("Siri 使用任何模型 · macOS 27.3+ 专有", ja: "Siri で任意モデル · macOS 27.3+ 専用", en: "Siri Any Model · macOS 27.3+ Only"),
+                title: L("Siri 使用任何模型 · macOS 27.3 专有", ja: "Siri で任意モデル · macOS 27.3 専用", en: "Siri Any Model · macOS 27.3 Only"),
                 details: L(
-                    "「Siri 使用任何模型」利用 macOS 27.3+ 国行千问入口实现免关 SIP 替换为 GPT / Claude / Gemini / DeepSeek 等大模型，仅适用于 Apple Silicon 且运行 macOS 27.3+ 的 Mac；当前系统切外区后直接使用原生 ChatGPT 扩展即可。",
-                    ja: "「Siri で任意モデル」は macOS 27.3+ の中国 Qwen 枠から SIP 不要で GPT / Claude / Gemini / DeepSeek 等へ接続する機能です（Apple シリコン・macOS 27.3+ 専用）。現在の環境では海外切替後に純正 ChatGPT 拡張をそのまま利用できます。",
-                    en: "\"Siri Any Model\" bridges macOS 27.3+'s China Qwen extension to GPT, Claude, Gemini, DeepSeek, or any model without disabling SIP (Apple silicon, macOS 27.3+ only). On this system, switch region and use the native ChatGPT extension directly."
+                    "「Siri 使用任何模型」利用 macOS 27.3（26C62）国行千问入口实现免关 SIP 替换为 GPT / Claude / Gemini / DeepSeek 等大模型（27.3.1+ 已被系统拦截）；当前系统或 27.3.1+ 国行请改走海外版 + 原生 ChatGPT 扩展。",
+                    ja: "「Siri で任意モデル」は macOS 27.3（26C62）の中国 Qwen 枠から SIP 不要で任意モデルへ接続する機能です（27.3.1+ は OS 制限）。現在の環境や 27.3.1+ では海外切替で純正 ChatGPT 拡張をご利用ください。",
+                    en: "\"Siri Any Model\" bridges macOS 27.3 (26C62)'s China Qwen extension to GPT, Claude, Gemini, DeepSeek, or any model without disabling SIP (blocked on 27.3.1+). On this system or 27.3.1+, switch to the overseas track for native ChatGPT."
                 ),
                 glyph: "bolt.shield",
                 tint: .secondaryLabelColor
@@ -1435,9 +1435,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 showNotice(
                     title: L("千问桥接在 macOS 27.3.1+ 已失效", ja: "macOS 27.3.1+ でブリッジ無効", en: "Bridge Blocked on macOS 27.3.1+"),
                     details: L(
-                        "macOS 27.3.1 起系统（Anvil）拒绝非内置根证书，已安装的千问桥接会令登录与 Siri 问答均报错。\n\n请点下方进入管理页选择「停用并彻底清理」恢复原生千问，或改走海外区码解锁。",
-                        ja: "macOS 27.3.1 以降はシステム（Anvil）が独自 CA を拒否するため、導入済みブリッジはログイン・Siri 応答とも失敗します。\n\n管理画面で「停止・完全削除」して公式 Qwen へ戻すか、海外解除をご利用ください。",
-                        en: "macOS 27.3.1+ (Anvil) rejects local CAs, causing both sign-in and Siri queries to fail while the bridge is installed.\n\nOpen Bridge Settings to click \"Stop & Remove\" and restore native Qwen, or switch to overseas unlock."
+                        "macOS 27.3.1 起系统（Anvil）拒绝非内置根证书，已安装的千问桥接会令登录与 Siri 问答均报错（单纯关闭 SIP 也无法恢复）。\n\n请先点下方「停用并彻底清理」恢复原生千问；27.3.1+ 国行改用海外 AI 请走半关 SIP（--without kext）区码解锁。",
+                        ja: "macOS 27.3.1 以降はシステム（Anvil）が独自 CA を拒否するため、導入済みブリッジはログイン・Siri 応答とも失敗します（SIP 無効化のみでも復旧不可）。\n\n管理画面で「停止・完全削除」して公式 Qwen へ戻し、海外 AI は半 SIP（--without kext）解除をご利用ください。",
+                        en: "macOS 27.3.1+ (Anvil) rejects local CAs, causing both sign-in and Siri queries to fail (disabling SIP alone won't fix it).\n\nOpen Bridge Settings to click \"Stop & Remove\" and restore native Qwen, or use the half-SIP (--without kext) overseas unlock."
                     ),
                     glyph: "exclamationmark.triangle.fill",
                     tint: .systemOrange,
@@ -1450,9 +1450,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 showNotice(
                     title: L("Siri 使用任何模型 · macOS 27.3.1+ 受限", ja: "Siri で任意モデル · 27.3.1+ 制限", en: "Any AI for Siri · Blocked on 27.3.1+"),
                     details: L(
-                        "macOS 27.3.1 起系统（Anvil）强制校验系统内置根证书，免关 SIP 本地 CA 桥接在登录与 Siri 问答阶段均被拦截（仅限 macOS 27.3）。\n\n国行 Mac 改用海外 AI 请走「Apple 智能」内置区码解锁。",
-                        ja: "macOS 27.3.1 以降はシステム（Anvil）が内蔵ルート証明書を強制するため、SIP 不要ローカル CA ブリッジはログイン・Siri 応答とも拒否されます（27.3 のみ）。\n\n海外 AI は「Apple Intelligence」の地域コード解除をご利用ください。",
-                        en: "Starting in macOS 27.3.1, Apple's Anvil enforces System Root TLS, blocking local-CA Qwen Bridge for both sign-in and Siri queries (macOS 27.3 only).\n\nUse the Apple Intelligence tile's RegionSpoof route for overseas AI."
+                        "macOS 27.3.1 起系统（Anvil）强制校验系统内置根证书，免关 SIP 本地 CA 桥接在登录与问答阶段均已失效（仅限 27.3，单纯关闭 SIP 也无法恢复）。\n\n27.3.1+ 国行解决方案：点下方改走内置「半关 SIP（--without kext）」区码解锁，照常启用海外版 Apple 智能 + 原生 ChatGPT。",
+                        ja: "macOS 27.3.1 以降はシステム（Anvil）が内蔵ルート証明書を強制するため、SIP 不要ローカル CA ブリッジは無効です（27.3 限定・SIP 無効化のみでも復旧不可）。\n\n27.3.1+ 中国本土版の代替案：下の「半 SIP（--without kext）」地域コード解除で海外版 Apple Intelligence＋純正 ChatGPT を利用できます。",
+                        en: "Starting in macOS 27.3.1, Apple's Anvil enforces System Root TLS, blocking local-CA Qwen Bridge for sign-in and Siri (27.3 only; disabling SIP alone won't fix it).\n\n27.3.1+ CH/A solution: click below for the built-in half-SIP (--without kext) RegionSpoof route to enable Global Apple Intelligence & native ChatGPT."
                     ),
                     glyph: "exclamationmark.shield",
                     tint: .secondaryLabelColor,
@@ -1859,7 +1859,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func showRecoveryModeGuideModal(for scenario: ScenarioID) {
         let offerBridgeEscape = (state?.snapshot.isEligibleForQwenBridgeUI == true && state?.snapshot.qwenBridge.installed != true)
         let body = presentPopover(width: 486, height: offerBridgeEscape ? 344 : 304)
-        body.addText(L("国行解锁前 · 恢复模式 3 步（仅需做 1 次）", ja: "中国本土版解除前 · リカバリモード 3 ステップ（初回のみ）", en: "Before CH/A Unlock · Recovery Mode (3 Steps)"), 34, 16, 418, 24, size: 15.5, weight: .semibold)
+        body.addText(L("国行半关 SIP · 恢复模式 3 步（仅需做 1 次）", ja: "中国本土版・半 SIP リカバリ 3 ステップ（初回のみ）", en: "CH/A Half-SIP · Recovery Mode (3 Steps)"), 34, 16, 418, 24, size: 15.5, weight: .semibold)
         let steps = L(
             """
             1. 关机后长按电源键进入「选项」→ 顶部菜单栏「实用工具 → 启动安全性实用工具」→ 选「降低安全性」，勾选「允许用户管理来自被认可开发者的内核扩展」。
@@ -1883,9 +1883,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         body.addText(steps, 22, 46, 442, 142, size: 12, alignment: .left)
         body.addText(
             L(
-                "提示：放行第三方扩展后本机将无法运行 iPhone/iPad 版 App，随时可在「安全回退」一键卸载还原。",
-                ja: "注意：カーネル拡張を許可すると Mac 上で iPhone/iPad アプリは起動できなくなります。「安全な復元」からいつでもアンインストール可能です。",
-                en: "Note: Allowing third-party kexts disables iPhone/iPad apps on this Mac. You can uninstall anytime via Safe Restore."
+                "提示：仅放开第三方扩展（不关全套 SIP，支持 15.1–27.3.1+ 国行）；启用期间暂不可开 iOS App，随时可在「安全回退」卸载。",
+                ja: "注意：サードパーティ拡張のみ許可（SIP 全無効化なし・27.3.1+ 対応）。有効中は iOS アプリ不可・いつでも復元可。",
+                en: "Note: Narrow kext exception (not full SIP off; works on 27.3.1+). Pauses iOS apps on Mac; revert anytime via Restore."
             ),
             22, 190, 442, 32, size: 11.5, secondary: true, alignment: .left
         )

@@ -1470,6 +1470,25 @@ private func precondition(
         )
         let cards2731 = LaunchpadState(snapshot: snap2731Pending, manualConfirmed: []).appleIntelligenceVersionCards()
         precondition(cards2731[0].isCurrentMac && cards2731[0].badgeText == "当前本机 · macOS 27.3.1" && cards2731[0].bullets[1].isCaution, "27.3.1 CH/A version card must show patch version 27.3.1 and mark Zero-SIP bridge as restricted")
+        precondition(cards2731[0].subtitle.contains("半关 SIP") && cards2731[0].bullets[2].text.contains("半关 SIP"), "27.3.1 CH/A version card must explicitly highlight half-SIP overseas unlock solution")
+        precondition(cards2731[0].bullets[1].text.contains("关 SIP 也无效"), "27.3.1 CH/A version card must clarify disabling SIP alone won't fix bridge")
+        AppLanguageManager.withLanguage(.en) {
+            precondition(LaunchTileStatus.bridgeOSOnly.label == "27.3 Only", "English bridgeOSOnly tile label must be exact '27.3 Only' without stale '+'")
+        }
+        let state2731Locked = LaunchpadState(snapshot: snap2731Pending, manualConfirmed: [])
+        let aiStep2731 = state2731Locked.remainingSteps(for: .appleIntelligence).first!
+        let gptStep2731 = state2731Locked.remainingSteps(for: .chatgptExtension).first!
+        precondition(state2731Locked.nextAction(for: aiStep2731).summary.contains("--without kext"), "27.3.1 ai.step1 nextAction must explain half-SIP (--without kext) solution")
+        precondition(state2731Locked.nextAction(for: gptStep2731).summary.contains("--without kext"), "27.3.1 gpt.step0 nextAction must explain half-SIP (--without kext) solution")
+        let snap2731HalfSIPReady = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            osVersionString: "Version 27.3.1 (Build 26C91)",
+            kextDisabled: true,
+            eligibility: qwenCHLocked.eligibility
+        )
+        let state2731HalfSIPReady = LaunchpadState(snapshot: snap2731HalfSIPReady, manualConfirmed: [])
+        precondition(state2731HalfSIPReady.nextAction(for: state2731HalfSIPReady.remainingSteps(for: .appleIntelligence).first!).summary.contains("半关 SIP 已放行"), "27.3.1 ai.step1 with kextSigningDisabled must acknowledge half-SIP ready")
+        precondition(state2731HalfSIPReady.nextAction(for: state2731HalfSIPReady.remainingSteps(for: .chatgptExtension).first!).summary.contains("半关 SIP 已放行"), "27.3.1 gpt.step0 with kextSigningDisabled must acknowledge half-SIP ready")
         for (testSnap, is273) in [(qwenCHLocked, true), (snap2731Pending, true), (chLockedSIP, false), (overseasPending273, true), (overseasPendingPre273, false)] {
             app.apply(snapshot: testSnap, confirmed: ["gpt.step2"])
             for (lang, btn273, btnPre273, closeTitle) in [
@@ -1989,6 +2008,8 @@ private func precondition(
                     let tw = ceil((b.title as NSString).size(withAttributes: [.font: f]).width)
                     precondition(tw <= b.frame.width - 14, "27.3.1 blocked notice button truncated in \(lang): '\(b.title)' \(tw)px > \(b.frame.width - 14)px")
                 }
+                let blockedTexts = collectSubviews(of: NSTextField.self, inside: blockedBody).map(\.stringValue).joined(separator: "\n")
+                precondition(blockedTexts.contains("--without kext"), "27.3.1 blocked notice must surface half-SIP (--without kext) solution in \(lang)")
                 goOverseasBtn.performClick(nil)
                 precondition(app.overlay != nil && app.overlay!.body.frame.width == 468, "27.3.1 改走海外解锁 CTA must jump straight to 468pt overseas choice modal in \(lang)")
                 click(closeTitle)

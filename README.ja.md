@@ -10,7 +10,7 @@
 
 **Mac 向けのネイティブ Apple クロスリージョン診断＆海外機能アンロックランチャー**
 
-**Apple Intelligence** · **ChatGPT 拡張** · **Siri で任意モデル** · **Apple News** · **海外版マップ** · **Spotlight / 天気** · **iCloud+ プライベートリレー** · **TV+** に対応  
+**Apple Intelligence** · **ChatGPT 拡張** · **Siri で任意モデル（27.3）** · **Apple News** · **海外版マップ** · **Spotlight / 天気** · **iCloud+ プライベートリレー** · **TV+** に対応  
 <sub>起動時はパスワード不要の読み取り専用診断 · 位置・地域コード解除内蔵 · AI 系 3 機能は Apple シリコン限定（Intel は SIP 不要の他 5 機能対応）</sub>
 
 <p>
@@ -68,8 +68,8 @@
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="assets/preview-qwenbridge.png" alt="Siri で任意モデル：SIP 不要で Claude / DeepSeek / GPT / Gemini へ接続" width="100%" /><br />
-      <sub><b>Siri で任意モデル（SIP 不要）</b><br />Claude · DeepSeek · GPT · Gemini 連携</sub>
+      <img src="assets/preview-qwenbridge.png" alt="Siri で任意モデル：macOS 27.3 (26C62) で SIP 不要で Claude / DeepSeek / GPT / Gemini へ接続" width="100%" /><br />
+      <sub><b>Siri で任意モデル（SIP 不要・27.3 限定）</b><br />Claude · DeepSeek · GPT · Gemini 連携</sub>
     </td>
     <td align="center" width="33%">
       <img src="assets/preview-purity.png" alt="ネットワーク清浄度 6 軸診断と 13% 停止対策" width="100%" /><br />
@@ -90,9 +90,9 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 
 | シナリオ | システム要件 | 主な仕組み | SIP 無効化は？ |
 |---|---|---|---|
-| **Siri AI / Apple Intelligence** | **Apple シリコン限定（Intel 不可）** + **macOS 15.1+**（日本語 / 中国語は **15.4+**） | 中国本土版 `CH/A` は内蔵 `enableMacosAI` で `LL/A` 偽装 + 内蔵海外位置ロック + 海外 Apple Account + プロキシ TUN/PCC | 中国本土版のみ一部調整（海外版は不要） |
-| **Siri ChatGPT 拡張機能** | **Apple シリコン限定（Intel 不可）** + **macOS 15.2+** | Apple Intelligence 前提 + OpenAI 対応地域ノード（香港・中国本土を回避）+ プロセス TUN 経由 | 同上 |
-| **Siri で任意モデル** | **Apple シリコン限定** + **macOS 27.3（`26C62`）中国本土 Qwen トラック**（`27.3.1+` は OS 側で制限） | SIP 不要のローカルブリッジで macOS 27.3 中国版 Qwen 拡張を **Claude / DeepSeek / GPT / Gemini / 任意の OpenAI・Anthropic 互換モデル**へリアルタイム SSE 接続。**サインイン 2 モード対応**：中国の `+86` 電話番号不要の「ワンクリックローカル認証」と公式 Qwen 透過ログインの両方に対応（**注：`macOS 27.3.1 (26C91)+` では `Anvil` が内蔵システムルート証明書を強制するため、ローカル CA ブリッジはサインイン・Siri 応答とも拒否されます**・詳細は下の FAQ 参照） | **SIP 無効化不要** |
+| **Siri AI / Apple Intelligence** | **Apple シリコン限定（Intel 不可）** + **macOS 15.1+**（日本語 / 中国語は **15.4+**・**27.3.1+** 対応） | 中国本土版 `CH/A` は内蔵 **半 SIP（`--without kext`）＋ `enableMacosAI`** で `LL/A` 偽装 + 内蔵海外位置ロック + 海外 Apple Account + プロキシ TUN/PCC（`27.3.1+` 中国本土版の推奨代替ルート） | 中国本土版のみ半 SIP（海外版は不要） |
+| **Siri ChatGPT 拡張機能** | **Apple シリコン限定（Intel 不可）** + **macOS 15.2+**（**27.3.1+** 対応） | Apple Intelligence 前提 + OpenAI 対応地域ノード（香港・中国本土を回避）+ プロセス TUN 経由 | 同上 |
+| **Siri で任意モデル** | **Apple シリコン限定** + **macOS 27.3（`26C62`）限定**（`27.3.1+` は不可・SIP 無効化でも不可） | SIP 不要のローカルブリッジで macOS 27.3 中国版 Qwen 拡張を **Claude / DeepSeek / GPT / Gemini / 任意の OpenAI・Anthropic 互換モデル**へリアルタイム SSE 接続。**サインイン 2 モード対応**：中国の `+86` 電話番号不要の「ワンクリックローカル認証」と公式 Qwen 透過ログインの両方に対応（**注：`macOS 27.3.1 (26C91)+` では `Anvil` が内蔵システムルート証明書を強制するため、ローカル CA ブリッジはサインイン・Siri 応答とも拒否され、SIP を無効化するだけでも復旧できません。`27.3.1+` 中国本土版は上の「半 SIP ＋ `RegionSpoof`」海外ルートをご利用ください**・詳細は下の FAQ 参照） | **SIP 無効化不要** |
 | **Apple News & News+** | macOS 13+ | 内蔵エンジンで米国位置＆地域へワンクリック切替（日本語/中国語 UI 維持）+ US/GB/CA/AU 出口検証 | **SIP 無効化不要** |
 | **海外版 Apple マップ & 3D** | macOS 13+ | 内蔵エンジンでサンフランシスコへ切替し海外サーバー・3D 建築・Look Around・海外乗換を有効化（高徳ロゴ除去） | **SIP 無効化不要** |
 | **Spotlight 検索 & 海外天気** | macOS 13+ | システム地域と `countryd` を海外へ切替 + `*.smoot.apple.com` を海外プロキシ経由 | **SIP 無効化不要** |
@@ -112,7 +112,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 2. 上部の Gatekeeper 案内に従って起動すると、**パスワード不要で自動的に読み取り専用診断を実行**し、端末の地域コード（中国本土版 `CH/A` / 偽装済み / 海外版）、OS 要件、ネットワーク清浄度、8 機能の準備状況を一目で表示します。
 3. **言語切り替え（日本語 / English / 简体中文）**：macOS のシステム言語へ自動追従します（非中国語・非日本語環境では English を既定表示）。右上の **「その他 (`…`)」→「表示言語 / 语言」**（またはメニューバー **「操作」→「表示言語 / 语言」**）から再起動不要で即座に切り替えたり「システムに従う」へ戻したりできます。
 4. **Apple News / 海外版マップ / Spotlight & 天気のみを有効化**：**SIP 無効化不要**。該当タイルをクリックしてワンクリック海外位置設定を実行するだけです。
-5. **中国本土版 `CH/A` で Apple Intelligence / ChatGPT 拡張を有効化（Apple シリコン M シリーズ限定・Intel 不可）**：「Apple Intelligence」タイルを開き、内蔵の 3 ステップリカバリガイドでサードパーティ製カーネル拡張のみを許可（`csrutil enable --without kext`・SIP 全無効化ではない）してからアプリ内の **「地域コード解除をインストール」** を実行します。プロキシ設定が分かりにくい場合は、いつでも `⇧⌘P` の **「AI におまかせ」** で匿名化診断を PC 上の AI アシスタントへ渡して自動化できます。
+5. **中国本土版 `CH/A` で海外版 Apple Intelligence / ChatGPT 拡張を有効化（`macOS 27.3.1+` 半 SIP 解決ルート対応・Apple シリコン限定・Intel 不可）**：「Apple Intelligence」タイル（または `27.3.1+` 制限案内内の「海外解除へ」）を開き、内蔵の 3 ステップリカバリガイドで**半 SIP**（`csrutil enable --without kext`・サードパーティ製カーネル拡張のみ許可、SIP 全無効化ではない）を設定してからアプリ内の **「地域コード解除をインストール」** を実行します。プロキシ設定が分かりにくい場合は、いつでも `⇧⌘P` の **「AI におまかせ」** で匿名化診断を PC 上の AI アシスタントへ渡して自動化できます。
 
 ---
 
@@ -131,10 +131,10 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 
 - **`macOS 27.3.1 (26C91)` 以降へアップデート後、「Siri で任意モデル（Qwen ブリッジ）」でサインイン失敗（Code 4）または Siri が「利用不可」になる場合は？**  
   - **確認済みの OS 仕様変更（#35）**：2026 年 12 月 21 日配信の `macOS 27.3.1 (26C91)` / `iOS 27.3.1 (24C101)` から、`com.apple.anvil`（`HTTPClient`）が **OS 内蔵の読み取り専用ルート証明書（System Root）にアンカーされた TLS 証明書チェーンのみ許可**する検証を追加しました（`Rejecting TLS chain not anchored to a system root` / `-999`）。ローカル CA がキーチェーンで信頼済みでも、トークン交換（`SiriPreferenceExtension` → `oauth2-open.qianwen.com`）とログイン後の Siri 応答（`BlackPowderInferenceExtension` → `prod-yabuli.qianwen.com`）の両方が OS 側で拒否されます。
-  - **対応方針**：内蔵システムルート証明書は SSV と SIP で保護されており、**SIP を有効のままアプリ更新で回避することはできません**（SIP 不要 Qwen ブリッジは `macOS 27.3 (26C62)` のみ対応）。① `27.3.1+` で導入済みの場合は **「安全な復元（`⌘0`）」** または管理画面の **「停止・完全削除」** で公式 Qwen へ戻してください；② `27.3.1` には BoringSSL 脆弱性（`CVE-2026-114015`）等の修正が含まれるため **ダウングレードは非推奨** です；③ 中国本土版 Apple シリコン Mac で海外 AI を使う場合は「Apple Intelligence」内蔵の `RegionSpoof` 解除ルートをご利用ください。
+  - **対応方針・SIP 無効化の可否・`27.3.1+` 代替ルート**：内蔵システムルート証明書は SSV と SIP で保護されており、**SIP を有効のままはもちろん、単純に SIP を無効化（`csrutil disable`）するだけでもローカル CA は System Root 扱いにならないため Qwen ブリッジは復旧できません**（SSV や AMFI の解除は OTA 更新や Apple Intelligence PCC を破壊するため非採用；SIP 不要 Qwen ブリッジは **`macOS 27.3 (26C62)` 限定**）。① `27.3.1+` で導入済みの場合は **「安全な復元（`⌘0`）」** または管理画面の **「停止・完全削除」** で公式 Qwen へ戻してください；② `27.3.1` には BoringSSL 脆弱性（`CVE-2026-114015`）等の修正が含まれるため **ダウングレードは非推奨** です；③ **`macOS 27.3.1+` 中国本土版の代替ルート**：本アプリ「Apple Intelligence」内蔵の **「半 SIP（`csrutil enable --without kext`・SIP 全無効化なし）＋ `RegionSpoof` 地域コード解除」** で海外枠（`LL/A`）へ切替えれば、`27.3.1+` でもローカル CA なしで**海外版 Apple Intelligence ＋ 純正 ChatGPT 拡張**を利用できます。
 - **中国の `+86` 電話番号がなくても「Siri で任意モデル」を使えますか？海外版 Mac での暫定手順は？**  
   - **2 モード対応サインイン**：SIP 不要の Qwen ブリッジ起動中にシステム設定で「Qwen にサインイン」を押すと、ローカル選択画面が表示されます。**中国の電話番号がない方（海外ユーザー含む）**は **「電話番号不要・ワンクリックローカル認証」** を選ぶだけでローカル完結（Alibaba への送信ゼロ）で認証完了します。**中国の電話番号をお持ちの方**は下の **「公式 Qwen でサインイン」** から従来の透過ログインも利用できます。
-  - **海外版 Mac（`J/A`・`LL/A` 等）での SIP 不要な暫定手順（macOS 27.3+）**：macOS 27.3 の `OSEligibility`（`ChinaPolicy`）仕様上、`countryd` を `CN` にロックし「メディアと購入」の請求地域を `CN`（またはサインアウト状態）にして再起動すると Qwen トラックへ移行でき（英語システム `en-US` 等は公式ホワイトリスト対応）、上記の電話番号不要ローカル認証で任意モデルを利用可能です。**注意点**：中国トラック滞在中は Apple News・海外版マップ・純正 ChatGPT が利用できなくなり、海外 App Store へ再ログインすると海外トラックへ戻ります。
+  - **海外版 Mac（`J/A`・`LL/A` 等）での SIP 不要な暫定手順（`macOS 27.3 (26C62)` 限定）**：macOS 27.3 の `OSEligibility`（`ChinaPolicy`）仕様上、`countryd` を `CN` にロックし「メディアと購入」の請求地域を `CN`（またはサインアウト状態）にして再起動すると Qwen トラックへ移行でき（英語システム `en-US` 等は公式ホワイトリスト対応）、上記の電話番号不要ローカル認証で任意モデルを利用可能です。**注意点**：中国トラック滞在中は Apple News・海外版マップ・純正 ChatGPT が利用できなくなり、海外 App Store へ再ログインすると海外トラックへ戻ります。
 - **なぜ海外版 Mac の純正 ChatGPT 拡張を SIP 無効化なしで直接 Claude / DeepSeek に置き換えられないのですか？（「SIP＋AMFI 両無効化」研究メモ＆開発者募集）**  
   - **技術的原因**：macOS 27.3 の `Anvil.framework` と Apple 署名済み `NSPConfiguration` を読み取り専用で解析した結果、中国版 Qwen（`prod-yabuli.qianwen.com`）は `set_usesNWLoader(false)` の通常 HTTPS 通信であるため SIP 不要でブリッジ可能ですが、海外版 ChatGPT 拡張は `set_usesNWLoader(true)` を強制し、`api.chatgpt.com` / `auth.openai.com` / `api.openai.com` を **Cloudflare の OHTTP エンドツーエンド暗号化ゲートウェイ（`oai-gateway.cloudflare.com`）** へ固定ルーティングしています。通信がプロセスを出る前に HPKE 暗号化されて `apple-relay` 経由となるため、`/etc/hosts` やローカル CA では傍受できず、`Anvil` 内部の `Overrides` も `isInternalInstall`（Apple 社内ビルド専用）でロックされています。
   - **「SIP + AMFI 両無効化」アプローチと本アプリに実装しない理由**：現時点で海外純正 ChatGPT 拡張自体を直接書き換える既知の手法は、リカバリモードで **SIP 無効化（`csrutil disable`）と AMFI 無効化（`nvram boot-args="amfi_get_out_of_my_way=1"`）の両方**を行い、`BlackPowderInferenceExtension` へランタイム注入して OHTTP 回避・URL 書き換えを行う方式のみです。しかし AMFI を無効化するとデバイス完全性検証（`deviceIsInsecure`）に失敗して **Apple Intelligence の Private Cloud Compute（PCC）が動作不能になり、OS 全体の安全性も大きく損なわれる**ため、MacOverseas では意図的に実装・推奨していません。
@@ -159,7 +159,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 - **海外ロケーション適用で他アプリやタイムゾーンに影響しますか？**  
   本アプリは `locationd` のシミュレーション座標と `countryd` の国コードのみを変更し、**タイムゾーン自体は書き換えません**。ただし **システム設定 → 一般 → 日付と時刻 → 現在の位置情報を使って時間帯を自動的に設定** がオンの場合は模擬座標に追従して米国時間へ切り替わることがあるため、オフにして手動固定することをおすすめします。CoreLocation を参照するアプリ（天気の現在地・Web 位置情報など）のみ模擬位置が反映され、不要時は **「安全な復元（`⌘0`）」** でいつでも戻せます。
 - **macOS アップデートでリセットされますか？自動アップデートを切るべきですか？**  
-  セキュリティアップデートを長期的に無効化する必要はありません。通常のマイナー更新は多くの場合そのまま維持されますが、大型 OS 更新や Beta 更新の前には **「安全な復元（`⌘0`）」** で位置・国コードを戻し、更新後に再適用／再更新すると安全です。
+  セキュリティアップデートを長期的に無効化する必要はありません。SIP 不要 Qwen ブリッジが `macOS 27.3 (26C62)` 限定（`27.3.1+` では SIP 無効化でも不可・中国本土版は内蔵の**半 SIP `csrutil enable --without kext` ＋ `RegionSpoof`** 海外ルートへ移行）である点を除き、他 7 機能は通常のマイナー更新では多くの場合そのまま維持されます。大型 OS 更新や Beta 更新の前には **「安全な復元（`⌘0`）」** で位置・国コードを戻し、更新後に再適用／再更新すると安全です。
 
 </details>
 
@@ -175,7 +175,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 - **通常の起動とすべての診断**：完全な読み取り専用であり、**管理者パスワードは不要**です。
 - **ユーザーが明示的にボタンを押して承認したときのみ**、システムのパスワードダイアログが表示されます：
   - **海外位置の適用 / ワンクリック復元**：`/var/db/locationd` の位置設定と `/private/var/db/com.apple.countryd/countryCodeCache.plist` を変更します（初回変更前に `/var/db/mac-location-preferences-probe/` へ自動バックアップされます。手動削除しないでください）。
-  - **Siri で任意モデル（macOS 27.3+ Qwen ブリッジ・明示的に有効化した場合のみ）**：SHA-256 検証済みの `/Library/Application Support/MacOverseas/QwenBridge/`、`/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`、システムキーチェーンの端末固有 CA（`nameConstraints = critical` で **Qwen 3 ドメインのみに厳格限定**し、リーフ証明書発行後に `ca.key` を即時破棄）、および `/etc/hosts` 内の専用 `# MacOverseas-QwenBridge-BEGIN/END` ブロックを配置／削除します。API キーはユーザー専用の `0600` キャッシュ `~/Library/Application Support/MacOverseas/qwenbridge-client.json` に保存され、アンインストール時に完全削除されます（**SIP 無効化不要**）。
+  - **Siri で任意モデル（`macOS 27.3 (26C62)` Qwen ブリッジ・明示的に有効化した場合のみ）**：SHA-256 検証済みの `/Library/Application Support/MacOverseas/QwenBridge/`、`/Library/LaunchDaemons/com.chuupiaye.macoverseas.qwenbridge.plist`、システムキーチェーンの端末固有 CA（`nameConstraints = critical` で **Qwen 3 ドメインのみに厳格限定**し、リーフ証明書発行後に `ca.key` を即時破棄）、および `/etc/hosts` 内の専用 `# MacOverseas-QwenBridge-BEGIN/END` ブロックを配置／削除します。API キーはユーザー専用の `0600` キャッシュ `~/Library/Application Support/MacOverseas/qwenbridge-client.json` に保存され、アンインストール時に完全削除されます（**SIP 無効化不要**）。
   - **地域コード解除の導入 / 更新 / アンインストール**：`/Library/Extensions/RegionSpoof.kext`、`/Library/Application Support/MacOverseas/region-kext-load.sh`、`/Library/LaunchDaemons/com.local.regionkext.plist` を配置または削除します。
   - **旧 Apple CDN 一時 hosts の復元**：`/etc/hosts` に残っている旧バージョン由来のマーク付き行のみを削除します（v1.1.0 以降は `/etc/hosts` へ新規書き込みしません）。
 
@@ -224,8 +224,8 @@ shasum -a 256 MacOverseas-1.4.3-macOS-Universal.dmg
 
 ### 解決できる主な課題
 
-- **中国本土版 Mac（`CH/A`・Apple シリコン）で Apple Intelligence と ChatGPT 拡張を有効化**：SIP 全無効化ではなく `csrutil enable --without kext` のみで動作する SHA-256 検証済み `RegionSpoof` 解除、海外位置ロック、TUN/PCC 診断を一括案内（日本版等の海外 Mac は SIP も kext も一切変更しません）。
-- **macOS 27.3+ の Siri・作文ツールを SIP 無効化なしで任意の大規模言語モデル（LLM）へ接続**：`Claude / DeepSeek / GPT / Gemini / Grok / カスタム OpenAI・Anthropic API` へリアルタイム SSE 接続。中国の `+86` 電話番号不要のワンクリックローカル認証とドメイン限定ローカル CA（`nameConstraints`）を内蔵。
+- **中国本土版 Mac（`CH/A`・Apple シリコン）で海外版 Apple Intelligence と ChatGPT 拡張を有効化（`macOS 27.3.1+` 半 SIP ルート対応）**：SIP 全無効化ではなく半 SIP `csrutil enable --without kext` のみで動作する SHA-256 検証済み `RegionSpoof` 解除、海外位置ロック、TUN/PCC 診断を一括案内（日本版等の海外 Mac は SIP も kext も一切変更しません）。
+- **`macOS 27.3 (26C62)` の Siri・作文ツールを SIP 無効化なしで任意の大規模言語モデル（LLM）へ接続**：`Claude / DeepSeek / GPT / Gemini / Grok / カスタム OpenAI・Anthropic API` へリアルタイム SSE 接続。中国の `+86` 電話番号不要のワンクリックローカル認証とドメイン限定ローカル CA（`nameConstraints`）を内蔵（`27.3.1+` は SIP 無効化でも不可のため上の半 SIP 海外ルートを案内）。
 - **日本版・海外版 Mac を含む全地域で Apple News、海外版 3D マップ（Look Around）、Spotlight・海外天気、iCloud+ プライベートリレー、TV+ を SIP 不要で有効化**：日本語 UI を維持したまま利用でき、`Feed Unavailable` や中国本土版マップ固定（高徳）の対策も内蔵。
 - **Apple Intelligence モデルの 13% 停止対策とプロキシ振り分け診断**：6 軸清浄度スコア（`⌘K`）で `DOMAIN-SUFFIX,cdn-apple.com,DIRECT` をワンクリックコピー、`⇧⌘P` で匿名化診断を各種 AI へ安全に共有（自動送信なし）。
 - **OS アップデート前の安全な復元**：`⌘0` で位置・`countryd`・マップキャッシュ・ブリッジ・拡張をワンクリック復元（[MacGPS](https://github.com/chuupiAye/macgps) と同一バックアップを共有）。
@@ -281,6 +281,6 @@ shasum -a 256 MacOverseas-1.4.3-macOS-Universal.dmg
 
 - 位置情報・国コード制御および安全復元エンジン：**[chuupiAye/macgps](https://github.com/chuupiAye/macgps)**（MIT License）
 - 中国本土モデル向け Apple Intelligence 地域コード解除コンポーネント（`RegionSpoof.kext`、`install.sh`）：**[SkyBlue997/enableMacosAI](https://github.com/SkyBlue997/enableMacosAI)**（Apache License 2.0・完全なライセンスおよび改変通知は `Vendor/enableMacosAI/LICENSE`、`Vendor/enableMacosAI/NOTICE.txt` および App Bundle 内に同梱）
-- macOS 27.3+ Qwen 拡張 SSE ワイヤープロトコル互換性参考：**[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)**（MIT License・完全な帰属表示は `Helper/NOTICE-QwenBridge.txt` および App Bundle 内に同梱）
+- macOS 27.3 Qwen 拡張 SSE ワイヤープロトコル互換性参考：**[SirilLM/siri-llm](https://github.com/SirilLM/siri-llm)**（MIT License・完全な帰属表示は `Helper/NOTICE-QwenBridge.txt` および App Bundle 内に同梱）
 
 第三者によるクローズドソースでの再配布・転売や商用プロキシ／中継サービスの無断組み込みを防ぐため、本リポジトリのオリジナルコードは **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** の下で公開されています（旧版 `v1.2.3` 以前は従来の MIT のまま維持；改変・再配布時は GPL-3.0 でのソース公開と著作権表示の保持が必要です）。同梱のサードパーティコンポーネント `enableMacosAI` には元の [Apache-2.0 License](Vendor/enableMacosAI/LICENSE) が適用されます。

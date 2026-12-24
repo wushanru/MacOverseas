@@ -2,6 +2,16 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+
+### 更新内容
+- **记录 Loop 1 增量游标防吞单错题本条目 `L-010`（PR #33，Loop 3 每日巡检复盘）**：复盘 Issue #27 在 `check → ack` 并发窗口被 `ack --refresh` 全量快照覆写吞单及后续 `keep_last` 截断/API 降级补丁，将安全 merge-refresh 防线沉淀进 `.agent/LESSONS.md`。
+
+### 修改内容
+- `.agent/LESSONS.md`：新增 `L-010`（`loop-ops`，`["2026-12-22"]`，1/3）。
+
+---
+
 ## [1.4.0] - 2026-12-24
 
 ### 更新内容

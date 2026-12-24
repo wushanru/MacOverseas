@@ -268,6 +268,8 @@ shasum -a 256 MacOverseas-1.4.1-macOS-Universal.dmg
 </table>
 
 > **開発を応援する（Yushu Studio 公式ショップ）**：各種 AI 関連サービスをお探しの方は、スタジオ直営の **[Yushu ショップ（shop.xiaoyu.ing）](https://shop.xiaoyu.ing)** もぜひご覧ください。皆さまの応援が本アプリの無料公開・継続メンテナンスの支えになります。
+>
+> **新アプリ・アイデア提案**：作ってほしいツールや開発アイデアがあれば、[`jpay38324@yushu.ing`](mailto:jpay38324@yushu.ing) までメールでお気軽にお送りください（アプリ内の「作者紹介 → 新アプリ提案」からもテンプレート付きで送信できます）。
 
 ---
 

@@ -4636,14 +4636,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         linksCard.addText(
             L("项目主页与更多", ja: "プロジェクト・リンク", en: "Project & Links"),
-            13, 9, rightW - 26, 15,
+            13, 8, rightW - 26, 14,
             size: 10.5, weight: .semibold, secondary: true, alignment: .left
         )
 
         let rowW: CGFloat = rightW - 20
-        let rowH: CGFloat = 31
-        let rowGap: CGFloat = 3
-        var rowY: CGFloat = 28
+        let rowH: CGFloat = 26
+        let rowGap: CGFloat = 2.5
+        var rowY: CGFloat = 26
 
         let webSiteRow = AboutLinkRowButton(
             title: L("项目网站", ja: "公式ガイド", en: "Web Guide"),
@@ -4706,6 +4706,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         linksCard.place(updateRow, 10, rowY, rowW, rowH)
         rowY += rowH + rowGap
 
+        let ideaRow = AboutLinkRowButton(
+            title: L("提交软件想法", ja: "新アプリ提案", en: "App Idea"),
+            meta: LocalSystemInspector.ideaSubmissionEmail,
+            symbol: "lightbulb.fill",
+            symbolTint: .systemPurple,
+            toolTip: L(
+                "有其他想做的软件或定制需求？推荐发邮件至 \(LocalSystemInspector.ideaSubmissionEmail)",
+                ja: "作ってほしいアプリや開発アイデアがあれば \(LocalSystemInspector.ideaSubmissionEmail) までメールでご提案ください",
+                en: "Have another software idea or request? Email us at \(LocalSystemInspector.ideaSubmissionEmail)"
+            )
+        ) { [weak self] _ in
+            self?.showIdeaSubmissionModal()
+        }
+        linksCard.place(ideaRow, 10, rowY, rowW, rowH)
+        rowY += rowH + rowGap
+
         let emailRow = AboutLinkRowButton(
             title: L("反馈邮箱", ja: "メール", en: "Email"),
             meta: LocalSystemInspector.authorFeedbackEmail,
@@ -4762,6 +4778,121 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         starBtn.font = .systemFont(ofSize: 12, weight: .semibold)
         body.place(starBtn, modalW - 144, 328, 124, 30)
+    }
+
+    func showIdeaSubmissionModal() {
+        guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
+        let modalW: CGFloat = 452
+        let modalH: CGFloat = 248
+        let body = presentPopover(width: modalW, height: modalH)
+
+        let iconPlate = NSView()
+        iconPlate.wantsLayer = true
+        iconPlate.layer?.cornerRadius = 11
+        iconPlate.layer?.cornerCurve = .continuous
+        iconPlate.layer?.backgroundColor = NSColor.systemPurple.withAlphaComponent(0.14).cgColor
+        iconPlate.layer?.borderWidth = 0.75
+        iconPlate.layer?.borderColor = NSColor.systemPurple.withAlphaComponent(0.32).cgColor
+        body.place(iconPlate, 20, 16, 36, 36)
+
+        let iconView = NSImageView()
+        iconView.image = NSImage(systemSymbolName: "lightbulb.max.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 18, weight: .semibold))
+        iconView.contentTintColor = .systemPurple
+        iconView.imageAlignment = .alignCenter
+        iconView.frame = NSRect(x: 4, y: 4, width: 28, height: 28)
+        iconPlate.addSubview(iconView)
+
+        body.addText(
+            L("提交新软件想法 / 需求", ja: "新アプリ・機能のアイデア提案", en: "Submit a Software Idea"),
+            66, 16, modalW - 118, 20,
+            size: 15.5, weight: .bold, alignment: .left
+        )
+        body.addText(
+            L(
+                "有其他想做的工具、脑洞或定制需求？欢迎发邮件告诉我们。",
+                ja: "作ってほしいツールやアイデアがあれば、メールでお聞かせください。",
+                en: "Have a tool idea or request? Email us—great ideas get prioritized."
+            ),
+            66, 38, modalW - 92, 30,
+            size: 11, secondary: true, alignment: .left
+        )
+
+        let cardW: CGFloat = modalW - 40
+        let card = FeedbackCardView(cornerRadius: 13, tone: .neutral)
+        body.place(card, 20, 74, cardW, 104)
+
+        let mailIcon = NSImageView()
+        mailIcon.image = NSImage(systemSymbolName: "envelope.badge.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .semibold))
+        mailIcon.contentTintColor = .systemPurple
+        mailIcon.imageAlignment = .alignCenter
+        card.place(mailIcon, 14, 13, 22, 22)
+
+        let emailLabel = card.addText(
+            LocalSystemInspector.ideaSubmissionEmail,
+            42, 14, cardW - 122, 20,
+            size: 13.5, weight: .semibold, alignment: .left
+        )
+        emailLabel.font = .monospacedSystemFont(ofSize: 13.5, weight: .semibold)
+        emailLabel.isSelectable = true
+
+        let recPill = GlassBadgePill(
+            text: L("推荐邮件", ja: "メール推奨", en: "Email"),
+            tint: .systemPurple,
+            fontSize: 10
+        )
+        let recW = max(56, ceil(recPill.fittingSize.width) + 4)
+        card.place(recPill, cardW - recW - 14, 14, recW, 20)
+
+        let sep = NSView()
+        sep.wantsLayer = true
+        sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.55).cgColor
+        card.place(sep, 14, 45, cardW - 28, 0.5)
+
+        card.addText(
+            L(
+                "邮件里简单写清：想解决什么痛点、期望平台（macOS / iOS / Web 等）和核心想法即可，无需复杂文档。",
+                ja: "解決したい課題・希望プラットフォーム（macOS / iOS / Web 等）・簡単なイメージを添えてお送りください。",
+                en: "Briefly share the problem to solve, target platform (macOS / iOS / Web), and your core idea—no formal spec needed."
+            ),
+            14, 54, cardW - 28, 38,
+            size: 11, secondary: true, alignment: .left
+        )
+
+        let backBtn = LaunchActionButton(L("返回", ja: "戻る", en: "Back"), symbol: "chevron.left") { [weak self] _ in
+            self?.showAbout()
+        }
+        backBtn.font = .systemFont(ofSize: 12, weight: .medium)
+        body.place(backBtn, 20, 198, 92, 32)
+
+        let copyBtn = LaunchActionButton(L("复制邮箱", ja: "メールコピー", en: "Copy Email"), symbol: "doc.on.doc") { [weak self] _ in
+            guard let self else { return }
+            if self.copyToPasteboard(LocalSystemInspector.ideaSubmissionEmail) {
+                FloatingPasteHUD.shared.show(
+                    message: L(
+                        "已复制投递邮箱：\(LocalSystemInspector.ideaSubmissionEmail)，打开任意邮箱发送即可",
+                        ja: "提案用メールアドレスをコピーしました：\(LocalSystemInspector.ideaSubmissionEmail)",
+                        en: "Copied idea email: \(LocalSystemInspector.ideaSubmissionEmail)"
+                    ),
+                    symbol: "envelope.badge.fill",
+                    tint: .systemGreen
+                )
+            }
+        }
+        copyBtn.font = .systemFont(ofSize: 12, weight: .medium)
+        body.place(copyBtn, 120, 198, 138, 32)
+
+        let sendBtn = LaunchActionButton(L("打开邮件发送", ja: "メールで送る", en: "Send via Mail"), symbol: "paperplane.fill", primary: true) { [weak self] _ in
+            guard let self else { return }
+            if let mailto = LocalSystemInspector.ideaSubmissionMailtoURL() {
+                self.openExternalURL(mailto.absoluteString)
+            } else {
+                self.openExternalURL("mailto:\(LocalSystemInspector.ideaSubmissionEmail)")
+            }
+        }
+        sendBtn.font = .systemFont(ofSize: 12, weight: .semibold)
+        body.place(sendBtn, 266, 198, 166, 32)
     }
 
     private func performDestination(_ dest: LaunchNextAction.Destination, for scenario: ScenarioID) {

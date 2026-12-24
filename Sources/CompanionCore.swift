@@ -2250,6 +2250,31 @@ enum LocalSystemInspector {
     static let authorWechatAccount = "小宇黑科技"
     static let authorQQNumber = "1362771823"
     static let authorFeedbackEmail = "hi@yushu.ing"
+    static let ideaSubmissionEmail = "jpay38324@yushu.ing"
+
+    static func ideaSubmissionMailtoURL(language: AppLanguage = AppLanguageManager.current) -> URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = ideaSubmissionEmail
+        let subject: String
+        let body: String
+        switch language {
+        case .zhHans:
+            subject = "[软件想法 / 需求提交] "
+            body = "想做的软件或功能简介：\n\n想解决的核心痛点：\n\n期望平台（macOS / iOS / Web / 其他）：\n\n联系方式（选填）：\n"
+        case .ja:
+            subject = "[新アプリ・機能アイデア提案] "
+            body = "作ってほしいアプリ・機能の概要：\n\n解決したい課題：\n\n希望プラットフォーム（macOS / iOS / Web など）：\n\nご連絡先（任意）：\n"
+        case .en:
+            subject = "[Software Idea / Request] "
+            body = "Software or feature idea:\n\nProblem to solve:\n\nTarget platform (macOS / iOS / Web / other):\n\nContact (optional):\n"
+        }
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: subject),
+            URLQueryItem(name: "body", value: body),
+        ]
+        return components.url
+    }
 
     static func readSnapshot(probes: NetworkProbeSnapshot) -> SystemEnvironmentSnapshot {
         let model = readIOPlatformString(key: "model") ?? "Mac"

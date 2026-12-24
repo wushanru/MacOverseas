@@ -2,7 +2,7 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased]
+## [1.4.1] - 2026-12-24
 
 ### 更新内容
 - **适配 `macOS 27.3.1 (26C91)+` `com.apple.anvil` 系统内置根证书强校验，拦截失效的免 SIP 千问桥接引导并新增一键清理提示（PR #36, Refs #35）**：

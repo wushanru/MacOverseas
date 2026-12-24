@@ -4731,13 +4731,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             tagText: L("工作室自营 · 支持我们", ja: "公式ショップ · 応援", en: "Official Shop · Support Us"),
             domainDisplay: "shop.xiaoyu.ing",
             subtitle: L(
-                "ChatGPT Plus / Gemini 官方正规充值 · 你的每一笔支持都在助力软件持续免费维护",
-                ja: "ChatGPT Plus / Gemini 正規チャージ · ご利用が無料公開・開発の支えになります",
-                en: "Official ChatGPT Plus & Gemini top-ups · Keeps MacOverseas free & open"
+                "一站式 AI 周边与实用服务，点开看看 · 你的支持助力软件持续免费维护",
+                ja: "各種 AI 関連サービスを展開中 · ご利用が無料公開・開発の支えになります",
+                en: "Curated AI services & perks · Click to explore & support free updates"
             ),
             ctaText: L("逛逛小店 ↗", ja: "ショップへ ↗", en: "Visit Shop ↗"),
             toolTip: L(
-                "打开宇数工作室自营小店：https://shop.xiaoyu.ing（ChatGPT Plus / Gemini 官方正规充值，支持软件持续免费维护）",
+                "打开宇数工作室自营小店：https://shop.xiaoyu.ing（精选 AI 实用服务，支持软件持续免费维护）",
                 ja: "Yushu Studio 公式ショップを開く：https://shop.xiaoyu.ing",
                 en: "Open Yushu Studio Official Shop: https://shop.xiaoyu.ing"
             )

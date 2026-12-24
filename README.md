@@ -278,7 +278,7 @@ shasum -a 256 MacOverseas-1.4.1-macOS-Universal.dmg
   </tr>
 </table>
 
-> **支持我们（宇数工作室自营）**：如果你有 ChatGPT Plus / Gemini 官方正规充值需求，欢迎顺手光顾我们自营的 **[宇数小店（shop.xiaoyu.ing）](https://shop.xiaoyu.ing)** —— 你的每一笔支持都在助力 Mac解锁助手持续免费开源维护。
+> **支持我们（宇数工作室自营）**：如果你有各类 AI 实用与周边服务需求，欢迎点开逛逛我们自营的 **[宇数小店（shop.xiaoyu.ing）](https://shop.xiaoyu.ing)** —— 你的每一笔支持都在助力 Mac解锁助手持续免费开源维护。
 
 ---
 

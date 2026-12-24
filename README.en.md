@@ -282,7 +282,7 @@ Found a bug, false positive, or compatibility issue? **GitHub Issues** (ideal fo
   </tr>
 </table>
 
-> **Support Us (Yushu Studio Official Shop)**: If you need official ChatGPT Plus or Gemini top-ups, feel free to visit our self-operated **[Yushu Shop (shop.xiaoyu.ing)](https://shop.xiaoyu.ing)** — every order directly helps keep MacOverseas free and actively maintained.
+> **Support Us (Yushu Studio Official Shop)**: Looking for curated AI services and studio perks? Feel free to explore our self-operated **[Yushu Shop (shop.xiaoyu.ing)](https://shop.xiaoyu.ing)** — every bit of support helps keep MacOverseas free and actively maintained.
 
 ---
 

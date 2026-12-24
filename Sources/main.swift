@@ -74,7 +74,7 @@ private final class ModalFieldEndEditingDelegate: NSObject, NSTextFieldDelegate 
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let surface = LaunchpadBackdropView(frame: NSRect(x: 0, y: 0, width: 788, height: 396))
+    private let surface = LaunchpadBackdropView(frame: NSRect(x: 0, y: 0, width: 700, height: 396))
     private let defaults: UserDefaults
     private let pasteboard: NSPasteboard
     private var modalFieldDelegate: ModalFieldEndEditingDelegate?
@@ -208,7 +208,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var feedbackButton: LaunchActionButton!
     private var starButton: LaunchActionButton!
     private var aboutButton: LaunchActionButton!
-    private var languageButton: LaunchActionButton!
     private var moreButton: LaunchActionButton!
     private var tiles: [LaunchpadTileID: LaunchTileButton] = [:]
     private var cachedGitHubStars: Int?
@@ -261,7 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if GlassMotion.enabled {
             window.alphaValue = 0
             surface.layoutSubtreeIfNeeded()
-            let controls: [NSView] = [macGPSButton, cleanlinessButton, feedbackButton, starButton, aboutButton, languageButton, moreButton, heading, statusBadge, recoveryButton]
+            let controls: [NSView] = [macGPSButton, cleanlinessButton, feedbackButton, starButton, aboutButton, moreButton, heading, statusBadge, recoveryButton]
             for (index, control) in controls.enumerated() {
                 GlassMotion.enter(control, delay: Double(index) * 0.012)
             }
@@ -400,7 +399,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             ) { [weak self] _ in
                 self?.showFeedbackModal()
             },
-            360, 8, 92, 29
+            360, 8, 90, 29
         )
         feedbackButton.font = .systemFont(ofSize: 12, weight: .medium)
         feedbackButton.toolTip = L(
@@ -418,7 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             ) { [weak self] _ in
                 self?.showStarSupportModal()
             },
-            456, 8, 102, 29
+            454, 8, 102, 29
         )
         starButton.font = .systemFont(ofSize: 12, weight: .medium)
         starButton.toolTip = L(
@@ -430,12 +429,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         aboutButton = grid.place(
             LaunchActionButton(
                 L("关于作者", ja: "作者紹介", en: "About"),
-                symbol: "person.2.fill",
+                symbol: "person.crop.circle.fill",
                 symbolTint: .systemPurple
             ) { [weak self] _ in
                 self?.showAbout()
             },
-            562, 8, 96, 29
+            560, 8, 92, 29
         )
         aboutButton.font = .systemFont(ofSize: 12, weight: .medium)
         aboutButton.toolTip = L(
@@ -444,27 +443,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             en: "About Xiaoyu, Chuupiayi & Yushu Studio (yushu.ing, social links & open-source projects)"
         )
 
-        languageButton = grid.place(
-            LaunchActionButton(
-                AppLanguageManager.current.topbarShortTitle,
-                symbol: "globe",
-                symbolTint: .systemIndigo
-            ) { [weak self] _ in
-                self?.toggleLanguageQuickly()
-            },
-            662, 8, 76, 29
-        )
-        languageButton.font = .systemFont(ofSize: 12, weight: .medium)
-        languageButton.contextMenuBuilder = { [weak self] in
-            self?.buildLanguageMenu() ?? NSMenu()
-        }
-        updateLanguageButtonMetadata()
-
         moreButton = grid.place(
             LaunchActionButton(L("更多", ja: "その他", en: "More"), symbol: "ellipsis", iconOnly: true) { [weak self] sender in
                 self?.showMoreMenu(sender)
             },
-            742, 8, 32, 29
+            656, 8, 32, 29
         )
         heading = grid.addText(L("你要解锁什么？", ja: "何を有効にしますか？", en: "What to unlock?"), 28, 46, 440, 34, size: 23, weight: .bold, alignment: .left)
         statusBadge = GlassBadgePill(text: L("正在体检…", ja: "診断中…", en: "Checking…"), tint: .secondaryLabelColor, fontSize: 10.5)
@@ -508,7 +491,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             LaunchActionButton(L("安全回退", ja: "安全な復元", en: "Restore"), symbol: "arrow.counterclockwise", symbolTint: .secondaryLabelColor) { [weak self] _ in
                 self?.openRecoveryCard()
             },
-            660, 48, 100, 36
+            572, 48, 100, 36
         )
         recoveryButton.font = .systemFont(ofSize: 12.5, weight: .medium)
         recoveryButton.toolTip = L(
@@ -522,7 +505,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             LaunchActionButton(L("交给 AI 全搞定", ja: "AI におまかせ", en: "Fix with AI"), symbol: "sparkles", primary: true) { [weak self] _ in
                 self?.handoffToAI(nil)
             },
-            626, 48, 134, 36
+            538, 48, 134, 36
         )
         batchAIButton.font = .systemFont(ofSize: 12.5, weight: .semibold)
         batchAIButton.toolTip = L(
@@ -537,7 +520,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for (i, tileID) in LaunchpadTileID.allCases.enumerated() {
             let tile = LaunchTileButton(tileID, index: i) { [weak self] in self?.openTile(tileID) }
             tile.toolTip = tileID.tileCaption
-            grid.place(tile, 28 + CGFloat(i % 4) * 187, 114 + CGFloat(i / 4) * 134, 171, 122)
+            grid.place(tile, 28 + CGFloat(i % 4) * 164, 114 + CGFloat(i / 4) * 134, 152, 122)
             tiles[tileID] = tile
         }
     }
@@ -550,32 +533,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updateStarRepoBadgeUI()
     }
 
-    private func updateLanguageButtonMetadata() {
-        languageButton?.setAccessibilityLabel(
-            L(
-                "切换语言：中/日/EN（当前简体中文）",
-                ja: "言語切替：中/日/EN（現在日本語）",
-                en: "Switch Language: 中/日/EN (Current: English)"
-            )
-        )
-        languageButton?.toolTip = L(
-            "一键切换语言：中文 → 日本語 → English（当前：简体中文；右键或在「…」菜单可设为跟随系统）",
-            ja: "ワンクリックで言語切替：中文 → 日本語 → English（現在：日本語・右クリックまたは「…」でシステム言語連動）",
-            en: "Click to cycle language: 中文 → 日本語 → English (Current: English; right-click or use '…' for Follow System)"
-        )
-    }
-
-    private func toggleLanguageQuickly() {
-        let next: AppLanguagePreference
-        switch AppLanguageManager.current {
-        case .zhHans: next = .ja
-        case .ja: next = .en
-        case .en: next = .zhHans
-        }
-        setLanguagePreference(next)
-    }
-
-    private func buildLanguageMenu() -> NSMenu {
+    func buildLanguageMenu() -> NSMenu {
         let currentPref = AppLanguageManager.loadPreference(from: defaults)
         let currentLang = AppLanguageManager.current
         let menu = NSMenu(title: L("界面语言 / 言語", ja: "表示言語 / 语言", en: "Language"))
@@ -631,8 +589,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             ja: "小宇・Chuupiayi・Yushu Studio について（公式サイト・SNS・オープンソース作品）",
             en: "About Xiaoyu, Chuupiayi & Yushu Studio (yushu.ing, social links & open-source projects)"
         )
-        languageButton?.updateAppearance(title: AppLanguageManager.current.topbarShortTitle)
-        updateLanguageButtonMetadata()
         moreButton?.setAccessibilityLabel(L("更多", ja: "その他", en: "More"))
         moreButton?.toolTip = L("更多", ja: "その他", en: "More")
         recoveryButton?.updateAppearance(title: L("安全回退", ja: "安全な復元", en: "Restore"))
@@ -950,7 +906,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func layoutHeaderActions(hasPending: Bool) {
-        let rightEdge: CGFloat = 760
+        let rightEdge: CGFloat = 672
         let gap: CGFloat = 6
         let batchW: CGFloat = 134
         let recW: CGFloat = AppLanguageManager.current == .ja ? 108 : 100
@@ -989,7 +945,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         feedbackButton.isEnabled = true
         starButton.isEnabled = true
         aboutButton.isEnabled = true
-        languageButton.isEnabled = true
         moreButton.isEnabled = true
         recoveryButton.isEnabled = !checking && state != nil
         batchAIButton.isEnabled = !checking && state?.pendingScenarios.isEmpty == false
@@ -1022,7 +977,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         feedbackButton.isEnabled = false
         starButton.isEnabled = false
         aboutButton.isEnabled = false
-        languageButton.isEnabled = false
         moreButton.isEnabled = false
         surface.grid.setAccessibilityHidden(true)
         let modal = GlassModalOverlay(over: surface, width: width, height: height, allowDismiss: allowDismiss) { [weak self] in
@@ -5102,7 +5056,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func computeStatusBadgeMaxWidth(showRouteGuide: Bool, showUpdatePill: Bool) -> CGFloat {
-        let rightLimit: CGFloat = 512
+        let rightLimit: CGFloat = 424
         let leftOrigin: CGFloat = 28
         let gap: CGFloat = 6
         var reserved: CGFloat = 0
@@ -5124,7 +5078,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let showRouteGuide = !checking && (state?.shouldOfferAIRouteGuide == true)
         let showUpdatePill = updater.shouldShowHeaderPill
 
-        let rightLimit: CGFloat = 512
+        let rightLimit: CGFloat = 424
         let gap: CGFloat = 6
         var cursorX = 28 + lastStatusBadgeWidth
 

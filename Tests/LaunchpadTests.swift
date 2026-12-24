@@ -462,8 +462,8 @@ import QuartzCore
         let rootView = app.window.contentView!
         let tiles = (rootView as! LaunchpadBackdropView).grid.subviews.compactMap { $0 as? LaunchTileButton }
         precondition(tiles.count == 8, "home launchpad must render 8 tiles in 4x2 grid, got \(tiles.count)")
-        precondition(tiles[0].frame.minX == 28 && tiles[3].frame.maxX == 760, "4x2 tile grid must stay symmetric with 28px side margins")
-        precondition(tiles[0].frame.width == 171 && tiles[0].frame.height == 122, "4x2 tiles must use 171x122 geometry")
+        precondition(tiles[0].frame.minX == 28 && tiles[3].frame.maxX == 672, "4x2 tile grid must stay symmetric with 28px side margins")
+        precondition(tiles[0].frame.width == 152 && tiles[0].frame.height == 122, "4x2 tiles must use 152x122 geometry")
         precondition(tiles[4].frame.minY > tiles[0].frame.maxY, "second row must sit cleanly below first row")
         precondition(tiles[1].tileID == .chatgptExtension && tiles[2].tileID == .qwenBridge && tiles[2].tileID.tileCaption == "Siri 使用任何模型")
         precondition(!GlassMotion.enabled && tiles.allSatisfy { $0.status == .checking })
@@ -592,7 +592,7 @@ import QuartzCore
         precondition(findButton("已就绪，先用起来", inside: app.overlay!.body) != nil)
         click("已就绪，先用起来")
         precondition(app.overlay == nil && findButton("交给 AI 全搞定", inside: rootView)!.isHidden)
-        precondition(recoveryBtn.frame.maxX == 760, "recovery button aligns flush to right margin when batch AI is hidden")
+        precondition(recoveryBtn.frame.maxX == 672, "recovery button aligns flush to right margin when batch AI is hidden")
 
         // #21: a ready Mac defaults straight to the first relevant feature (never a disabled item or implicit full export).
         let proxyFeatures = ScenarioID.launchpadTiles.filter(\.needsProxyRules)
@@ -893,9 +893,9 @@ import QuartzCore
             findButton("问题反馈", inside: rootView)!,
             findButton("鼓励作者", inside: rootView)!,
             findButton("关于作者", inside: rootView)!,
-            findButton("中文", inside: rootView)!,
             findButton("更多", inside: rootView)!,
         ]
+        precondition(findButton("中文", inside: rootView) == nil, "standalone language pill moved into More menu to keep topbar compact")
         precondition(topPills[0].frame.minX >= 84, "topbar must leave clearance for macOS traffic lights")
         for i in 0..<(topPills.count - 1) {
             precondition(topPills[i].frame.maxX + 4 <= topPills[i + 1].frame.minX, "topbar pills must not overlap")
@@ -947,12 +947,11 @@ import QuartzCore
         click("关闭")
         precondition(app.overlay == nil && findButton("问题反馈", inside: rootView)!.isEnabled)
 
-        // Verify 1-click topbar trilingual toggle (中文 -> 日本語 -> EN -> 中文), right-click 4-item language menu, zero topbar overlap / text clipping, Japanese & English modals, and full restoration to Chinese
-        let langPill = findButton("中文", inside: rootView) as! LaunchActionButton
-        precondition(langPill.contextMenuBuilder?().items.count == 4, "language pill right-click menu must expose Follow System / zh-Hans / ja / en")
-        click("中文")
+        // Verify More-menu language switcher (4 items: Follow System / zh-Hans / ja / en), zero topbar overlap / text clipping, Japanese & English modals, and full restoration to Chinese
+        precondition(app.buildLanguageMenu().items.count == 4, "More menu language submenu must expose Follow System / zh-Hans / ja / en")
+        app.setLanguagePreference(.ja)
         rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .ja && app.window.title == "MacOverseas", "1-click topbar 中文 toggle switches to Japanese and updates window title")
+        precondition(AppLanguageManager.current == .ja && app.window.title == "MacOverseas", "Switching to Japanese via More menu updates window title")
 
         let jaTopPills: [NSButton] = [
             findButton("MacGPS 位置", inside: rootView)!,
@@ -960,9 +959,9 @@ import QuartzCore
             findButton("お問合せ", inside: rootView)!,
             findButton("Starで応援", inside: rootView)!,
             findButton("作者紹介", inside: rootView)!,
-            findButton("日本語", inside: rootView)!,
             findButton("その他", inside: rootView)!,
         ]
+        precondition(findButton("日本語", inside: rootView) == nil, "standalone Japanese language pill moved into More menu")
         precondition(jaTopPills[0].frame.minX >= 84, "Japanese topbar must leave clearance for traffic lights")
         for i in 0..<(jaTopPills.count - 1) {
             precondition(jaTopPills[i].frame.maxX + 4 <= jaTopPills[i + 1].frame.minX, "Japanese topbar pills must not overlap")
@@ -1035,9 +1034,9 @@ import QuartzCore
         // 1-click topbar "日本語" toggle to English and verify full English layout, zero truncation/overlap, modals & web AI order
         app.apply(snapshot: readySnap, confirmed: ["gpt.step2"])
         rootView.layoutSubtreeIfNeeded()
-        click("日本語")
+        app.setLanguagePreference(.en)
         rootView.layoutSubtreeIfNeeded()
-        precondition(AppLanguageManager.current == .en && app.window.title == "MacOverseas", "1-click topbar 日本語 toggle switches to English")
+        precondition(AppLanguageManager.current == .en && app.window.title == "MacOverseas", "Switching to English via More menu updates window title")
 
         let enTopPills: [NSButton] = [
             findButton("MacGPS", inside: rootView)!,
@@ -1045,9 +1044,9 @@ import QuartzCore
             findButton("Support", inside: rootView)!,
             findButton("Star Repo", inside: rootView)!,
             findButton("About", inside: rootView)!,
-            findButton("EN", inside: rootView)!,
             findButton("More", inside: rootView)!,
         ]
+        precondition(findButton("EN", inside: rootView) == nil, "standalone English language pill moved into More menu")
         precondition(enTopPills[0].frame.minX >= 84, "English topbar must leave clearance for traffic lights")
         for i in 0..<(enTopPills.count - 1) {
             precondition(enTopPills[i].frame.maxX + 4 <= enTopPills[i + 1].frame.minX, "English topbar pills must not overlap")
@@ -1112,21 +1111,21 @@ import QuartzCore
         click("Close")
         precondition(app.overlay == nil)
 
-        // 1-click topbar "EN" toggle back to Chinese and verify full restoration
-        click("EN")
+        // Switch back to Chinese and verify full restoration
+        app.setLanguagePreference(.zhHans)
         rootView.layoutSubtreeIfNeeded()
         precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac解锁助手")
         precondition(findButton("MacGPS 定位", inside: rootView) != nil && findButton("问题反馈", inside: rootView) != nil)
 
         // Verify star pill always displays "鼓励作者" / "Starで応援" / "Star Repo" even after user has starred
         prefs.set(true, forKey: "hasStarredAuthorV11")
-        click("中文")
+        app.setLanguagePreference(.ja)
         rootView.layoutSubtreeIfNeeded()
         precondition(findButton("Starで応援", inside: rootView) != nil && findButton("応援に感謝", inside: rootView) == nil, "Japanese star pill must keep 'Starで応援' after starring")
-        click("日本語")
+        app.setLanguagePreference(.en)
         rootView.layoutSubtreeIfNeeded()
         precondition(findButton("Star Repo", inside: rootView) != nil, "English star pill must keep 'Star Repo' after starring")
-        click("EN")
+        app.setLanguagePreference(.zhHans)
         rootView.layoutSubtreeIfNeeded()
         precondition(findButton("鼓励作者", inside: rootView) != nil && findButton("感谢鼓励", inside: rootView) == nil, "Chinese star pill must keep '鼓励作者' after starring")
         prefs.removeObject(forKey: "hasStarredAuthorV11")
@@ -1325,7 +1324,7 @@ import QuartzCore
         let zhHeadingW = ceil((headingLabel.stringValue as NSString).size(withAttributes: [.font: headingLabel.font!]).width)
         precondition(zhHeadingW <= headingLabel.frame.width, "zh heading truncated: \(zhHeadingW) > \(headingLabel.frame.width)")
         precondition(headingLabel.frame.maxX + 8 <= recoveryBtn.frame.minX, "zh heading overlaps recovery button")
-        precondition(recoveryBtn.frame.maxX + 4 <= batch.frame.minX && batch.frame.maxX == 760, "zh header buttons misaligned")
+        precondition(recoveryBtn.frame.maxX + 4 <= batch.frame.minX && batch.frame.maxX == 672, "zh header buttons misaligned")
         for hdrBtn in [recoveryBtn, batch] {
             let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
             let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
@@ -1771,7 +1770,7 @@ import QuartzCore
 
         // Japanese localization + header geometry check + QwenBridge 27.3+ tile & Recovery button
         app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
-        click("中文")
+        app.setLanguagePreference(.ja)
         rootView.layoutSubtreeIfNeeded()
         precondition(tiles[2].tileID.tileCaption == "Siri で任意モデル" && tiles[2].status == .bridgeReady)
         let jaHeadingLabel = grid.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "何を有効にしますか？" }!
@@ -1780,7 +1779,7 @@ import QuartzCore
         let jaBatchBtn = findButton("AI におまかせ", inside: rootView)!
         precondition(jaHeadingW <= jaHeadingLabel.frame.width, "ja heading truncated: \(jaHeadingW) > \(jaHeadingLabel.frame.width)")
         precondition(jaHeadingLabel.frame.minX + jaHeadingW + 8 <= jaRecBtn.frame.minX, "ja heading overlaps recovery button")
-        precondition(jaRecBtn.frame.maxX + 4 <= jaBatchBtn.frame.minX && jaBatchBtn.frame.maxX == 760, "ja header layout overlaps")
+        precondition(jaRecBtn.frame.maxX + 4 <= jaBatchBtn.frame.minX && jaBatchBtn.frame.maxX == 672, "ja header layout overlaps")
         for hdrBtn in [jaRecBtn, jaBatchBtn] {
             let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
             let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
@@ -1852,7 +1851,7 @@ import QuartzCore
         }
         // English localization + header geometry + QwenBridge / outdated helper / disabled Qwen / port conflict checks
         app.apply(snapshot: qwenCHLocked, confirmed: ["gpt.step2"])
-        click("日本語")
+        app.setLanguagePreference(.en)
         rootView.layoutSubtreeIfNeeded()
         precondition(AppLanguageManager.current == .en && tiles[2].tileID.tileCaption == "Any AI for Siri" && tiles[2].status == .bridgeReady)
         let enHeadingLabel = grid.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == "What to unlock?" }!
@@ -1861,7 +1860,7 @@ import QuartzCore
         let enBatchBtn = findButton("Fix with AI", inside: rootView)!
         precondition(enHeadingW <= enHeadingLabel.frame.width, "en heading truncated: \(enHeadingW) > \(enHeadingLabel.frame.width)")
         precondition(enHeadingLabel.frame.minX + enHeadingW + 8 <= enRecBtn.frame.minX, "en heading overlaps recovery button")
-        precondition(enRecBtn.frame.maxX + 4 <= enBatchBtn.frame.minX && enBatchBtn.frame.maxX == 760, "en header layout overlaps")
+        precondition(enRecBtn.frame.maxX + 4 <= enBatchBtn.frame.minX && enBatchBtn.frame.maxX == 672, "en header layout overlaps")
         for hdrBtn in [enRecBtn, enBatchBtn] {
             let font = hdrBtn.font ?? NSFont.systemFont(ofSize: 12.5, weight: .medium)
             let textW = ceil((hdrBtn.title as NSString).size(withAttributes: [.font: font]).width)
@@ -2040,7 +2039,7 @@ import QuartzCore
             }
         }
 
-        click("EN")
+        app.setLanguagePreference(.zhHans)
         rootView.layoutSubtreeIfNeeded()
         precondition(AppLanguageManager.current == .zhHans && app.window.title == "Mac解锁助手")
 
@@ -2340,7 +2339,7 @@ import QuartzCore
             precondition(pills.count == 2, "expected both routeGuideButton and updatePillButton visible at y=80 in \(lang), got \(pills.count)")
             let sortedPills = pills.sorted { $0.frame.minX < $1.frame.minX }
             precondition(sortedPills[0].frame.maxX + 4 <= sortedPills[1].frame.minX, "routeGuideButton and updatePillButton overlap in \(lang)")
-            precondition(sortedPills[1].frame.maxX <= 512, "updatePillButton overflows into recoveryButton zone in \(lang): maxX=\(sortedPills[1].frame.maxX)")
+            precondition(sortedPills[1].frame.maxX <= 424, "updatePillButton overflows into recoveryButton zone in \(lang): maxX=\(sortedPills[1].frame.maxX)")
             for pill in sortedPills {
                 let f = pill.font ?? NSFont.systemFont(ofSize: 10.5, weight: .semibold)
                 let tw = ceil((pill.title as NSString).size(withAttributes: [.font: f]).width)

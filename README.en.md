@@ -284,7 +284,7 @@ Found a bug, false positive, or compatibility issue? **GitHub Issues** (ideal fo
 
 > **Support Us (Yushu Studio Official Shop)**: Looking for curated AI services and studio perks? Feel free to explore our self-operated **[Yushu Shop (shop.xiaoyu.ing)](https://shop.xiaoyu.ing)** — every bit of support helps keep MacOverseas free and actively maintained.
 >
-> **Submit a Software Idea**: Have another tool idea or custom software request? Send us an email at [`jpay38324@yushu.ing`](mailto:jpay38324@yushu.ing) (or open **About → App Idea** inside the app to compose with a pre-filled template or copy the address).
+> **Submit a Software Idea**: Have another tool idea or custom software request? Send us an email at [`jpay38324@yushu.ing`](mailto:jpay38324@yushu.ing) (or open **Star Repo → Have another app idea? Pitch us** inside the app to compose with a pre-filled template or copy the address).
 
 ---
 

@@ -1093,6 +1093,7 @@ final class AboutLinkRowButton: NSButton {
     private let metaLabel = NSTextField(labelWithString: "")
     private let defaultMeta: String
     private let isAccented: Bool
+    private let accentTint: NSColor
     private let onClick: (AboutLinkRowButton) -> Void
     private let shading = CALayer()
     private var hot = false { didSet { updateFeedback() } }
@@ -1115,11 +1116,13 @@ final class AboutLinkRowButton: NSButton {
         symbol: String,
         symbolTint: NSColor,
         highlighted: Bool = false,
+        accentTint: NSColor = .controlAccentColor,
         toolTip: String? = nil,
         action: @escaping (AboutLinkRowButton) -> Void
     ) {
         self.defaultMeta = meta
         self.isAccented = highlighted
+        self.accentTint = accentTint
         self.onClick = action
         super.init(frame: .zero)
 
@@ -1203,9 +1206,9 @@ final class AboutLinkRowButton: NSButton {
     override func updateLayer() {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         if isAccented {
-            layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(dark ? 0.16 : 0.085).cgColor
+            layer?.backgroundColor = accentTint.withAlphaComponent(dark ? 0.16 : 0.085).cgColor
             layer?.borderWidth = 0.85
-            layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(dark ? 0.42 : 0.28).cgColor
+            layer?.borderColor = accentTint.withAlphaComponent(dark ? 0.42 : 0.28).cgColor
         } else {
             layer?.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.03) : NSColor.black.withAlphaComponent(0.022)).cgColor
             layer?.borderWidth = 0

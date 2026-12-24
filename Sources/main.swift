@@ -4054,7 +4054,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func showStarSupportModal(context: StarPromptContext = .manualSupport) {
         guard !busyOperation else { NSSound.beep(); return }
         let modalW: CGFloat = 456
-        let modalH: CGFloat = 276
+        let modalH: CGFloat = 334
         let body = presentPopover(width: modalW, height: modalH)
         activeStarContext = context
         starBadgeModalWidth = modalW
@@ -4161,6 +4161,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             macGPSStarBtn.font = .systemFont(ofSize: 12, weight: .medium)
             body.place(macGPSStarBtn, 24 + halfW + 10, secondaryY, halfW, 30)
         }
+
+        let ideaSep = NSView()
+        ideaSep.wantsLayer = true
+        ideaSep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.55).cgColor
+        body.place(ideaSep, 24, secondaryY + 39, modalW - 48, 0.5)
+
+        let ideaRow = AboutLinkRowButton(
+            title: L("有其他想做的软件？提交想法", ja: "作ってほしいアプリを提案", en: "Have another app idea? Pitch us"),
+            meta: "\(LocalSystemInspector.ideaSubmissionEmail) ↗",
+            symbol: "lightbulb.max.fill",
+            symbolTint: .systemPurple,
+            highlighted: true,
+            accentTint: .systemPurple,
+            toolTip: L(
+                "有其他想做的软件或定制需求？推荐发邮件至 \(LocalSystemInspector.ideaSubmissionEmail)",
+                ja: "作ってほしいアプリや開発アイデアがあれば \(LocalSystemInspector.ideaSubmissionEmail) までメールでご提案ください",
+                en: "Have another software idea or request? Email us at \(LocalSystemInspector.ideaSubmissionEmail)"
+            )
+        ) { [weak self] _ in
+            self?.showIdeaSubmissionModal(returnToStarContext: context)
+        }
+        body.place(ideaRow, 24, secondaryY + 47, modalW - 48, 38)
 
         #if !LAUNCHPAD_TEST
         probeGitHubConnectivity()
@@ -4636,14 +4658,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         linksCard.addText(
             L("项目主页与更多", ja: "プロジェクト・リンク", en: "Project & Links"),
-            13, 8, rightW - 26, 14,
+            13, 9, rightW - 26, 15,
             size: 10.5, weight: .semibold, secondary: true, alignment: .left
         )
 
         let rowW: CGFloat = rightW - 20
-        let rowH: CGFloat = 26
-        let rowGap: CGFloat = 2.5
-        var rowY: CGFloat = 26
+        let rowH: CGFloat = 31
+        let rowGap: CGFloat = 3
+        var rowY: CGFloat = 28
 
         let webSiteRow = AboutLinkRowButton(
             title: L("项目网站", ja: "公式ガイド", en: "Web Guide"),
@@ -4706,22 +4728,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         linksCard.place(updateRow, 10, rowY, rowW, rowH)
         rowY += rowH + rowGap
 
-        let ideaRow = AboutLinkRowButton(
-            title: L("提交软件想法", ja: "新アプリ提案", en: "App Idea"),
-            meta: LocalSystemInspector.ideaSubmissionEmail,
-            symbol: "lightbulb.fill",
-            symbolTint: .systemPurple,
-            toolTip: L(
-                "有其他想做的软件或定制需求？推荐发邮件至 \(LocalSystemInspector.ideaSubmissionEmail)",
-                ja: "作ってほしいアプリや開発アイデアがあれば \(LocalSystemInspector.ideaSubmissionEmail) までメールでご提案ください",
-                en: "Have another software idea or request? Email us at \(LocalSystemInspector.ideaSubmissionEmail)"
-            )
-        ) { [weak self] _ in
-            self?.showIdeaSubmissionModal()
-        }
-        linksCard.place(ideaRow, 10, rowY, rowW, rowH)
-        rowY += rowH + rowGap
-
         let emailRow = AboutLinkRowButton(
             title: L("反馈邮箱", ja: "メール", en: "Email"),
             meta: LocalSystemInspector.authorFeedbackEmail,
@@ -4780,7 +4786,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         body.place(starBtn, modalW - 144, 328, 124, 30)
     }
 
-    func showIdeaSubmissionModal() {
+    func showIdeaSubmissionModal(returnToStarContext: StarPromptContext = .manualSupport) {
         guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
         let modalW: CGFloat = 452
         let modalH: CGFloat = 248
@@ -4861,7 +4867,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
 
         let backBtn = LaunchActionButton(L("返回", ja: "戻る", en: "Back"), symbol: "chevron.left") { [weak self] _ in
-            self?.showAbout()
+            self?.showStarSupportModal(context: returnToStarContext)
         }
         backBtn.font = .systemFont(ofSize: 12, weight: .medium)
         body.place(backBtn, 20, 198, 92, 32)

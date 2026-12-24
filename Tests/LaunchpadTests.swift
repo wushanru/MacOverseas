@@ -2390,7 +2390,7 @@ import QuartzCore
             let shopBtns = collectSubviews(of: AboutShopBannerButton.self, inside: aboutBody)
             let dockBtns = collectSubviews(of: AboutSocialDockButton.self, inside: aboutBody)
             let linkRows = collectSubviews(of: AboutLinkRowButton.self, inside: aboutBody)
-            precondition(avatarBtns.count == 2 && heroBtns.count == 1 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.count == 6, "About modal must render 2 avatars, 1 prominent website hero, 1 studio shop support banner, 4 social dock buttons and 6 project/contact rows in \(lang)")
+            precondition(avatarBtns.count == 2 && heroBtns.count == 1 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.count == 5, "About modal must render 2 avatars, 1 prominent website hero, 1 studio shop support banner, 4 social dock buttons and 5 project/contact rows in \(lang)")
             assertNoModalButtonTruncation(lang, "about")
             for hero in heroBtns {
                 precondition(hero.heroTitleDisplayWidth >= hero.heroTitleNeededWidth, "About website hero title truncated in \(lang): \(hero.heroTitleNeededWidth)px > \(hero.heroTitleDisplayWidth)px")
@@ -2414,12 +2414,20 @@ import QuartzCore
             precondition(board.string(forType: .string) == LocalSystemInspector.authorWechatAccount, "About WeChat dock must copy 小宇黑科技")
             dockBtns[3].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorQQNumber, "About QQ dock must copy 1362771823")
-            linkRows[5].performClick(nil)
-            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email row must copy hi@yushu.ing")
-
-            // 5) Software Idea / Request modal (jpay38324@yushu.ing): zero truncation, copy email, pre-filled mailto URL & back to About
-            precondition(linkRows[4].rowMeta == LocalSystemInspector.ideaSubmissionEmail, "About idea row must display jpay38324@yushu.ing in \(lang)")
             linkRows[4].performClick(nil)
+            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email row must copy hi@yushu.ing")
+            click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
+
+            // 5) Star Support modal -> Software Idea / Request modal (jpay38324@yushu.ing): zero truncation, copy email, pre-filled mailto URL & back to Star Support
+            app.showStarSupportModal(context: .manualSupport)
+            guard let starBody = app.overlay?.body else { fatalError("expected Star Support modal in \(lang)") }
+            starBody.layoutSubtreeIfNeeded()
+            precondition(starBody.frame.width == 456 && starBody.frame.height == 334, "Star Support modal must render at 456x334 with idea submission strip in \(lang)")
+            let starIdeaRows = collectSubviews(of: AboutLinkRowButton.self, inside: starBody)
+            precondition(starIdeaRows.count == 1 && starIdeaRows[0].rowMeta.contains(LocalSystemInspector.ideaSubmissionEmail), "Star Support modal must expose software idea row with jpay38324@yushu.ing in \(lang)")
+            precondition(starIdeaRows[0].titleDisplayWidth >= starIdeaRows[0].titleNeededWidth, "Star Support idea row title truncated in \(lang): '\(starIdeaRows[0].rowTitle)' needs \(starIdeaRows[0].titleNeededWidth)px > \(starIdeaRows[0].titleDisplayWidth)px")
+            precondition(starIdeaRows[0].metaDisplayWidth >= starIdeaRows[0].metaNeededWidth, "Star Support idea row meta truncated in \(lang): '\(starIdeaRows[0].rowMeta)' needs \(starIdeaRows[0].metaNeededWidth)px > \(starIdeaRows[0].metaDisplayWidth)px")
+            starIdeaRows[0].performClick(nil)
             guard let ideaBody = app.overlay?.body else { fatalError("expected Idea Submission modal in \(lang)") }
             ideaBody.layoutSubtreeIfNeeded()
             precondition(ideaBody.frame.width == 452 && ideaBody.frame.height == 248, "Idea Submission modal must render at 452x248 in \(lang)")
@@ -2433,7 +2441,7 @@ import QuartzCore
             precondition(app.lastOpenedExternalURL?.hasPrefix("mailto:\(LocalSystemInspector.ideaSubmissionEmail)?subject=") == true, "Idea Submission send button must open pre-filled mailto:jpay38324@yushu.ing in \(lang), got \(app.lastOpenedExternalURL ?? "nil")")
             let backIdeaBtn = findButton(lang == .zhHans ? "返回" : (lang == .ja ? "戻る" : "Back"), inside: ideaBody)!
             backIdeaBtn.performClick(nil)
-            precondition(app.overlay?.body.frame.width == 616 && app.overlay?.body.frame.height == 372, "Idea Submission back button must return to 616x372 About modal in \(lang)")
+            precondition(app.overlay?.body.frame.width == 456 && app.overlay?.body.frame.height == 334, "Idea Submission back button must return to 456x334 Star Support modal in \(lang)")
             click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
         }
         app.setLanguagePreference(.zhHans)

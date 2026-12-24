@@ -2,7 +2,7 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-24
 
 ### 更新内容
 - **「Apple 智能」入口新增 macOS 27.3 及以上／以下系统版本选择与功能差异引导弹窗（中/日/英三语 + 原生液态玻璃深浅色适配）**：

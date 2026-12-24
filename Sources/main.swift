@@ -1164,9 +1164,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 showNotice(
                     title: L("当前本机为 \(osLabel)（低于 27.3）", ja: "本機は \(osLabel)（27.3 未満）です", en: "This Mac Runs \(osLabel) (< 27.3)"),
                     details: L(
-                        "国行原生 Apple 智能与免关 SIP「Siri 使用任何模型」仅 macOS 27.3 及以上支持。可先前往「系统设置 → 软件更新」升级，或先按 27.3 以下继续海外版解锁。",
-                        ja: "中国版標準 Apple Intelligence と SIP 不要「Siri で任意モデル」は macOS 27.3 以降専用です。先にソフトウェアアップデートするか、27.3 未満のまま海外版解除へ進んでください。",
-                        en: "Native China Apple Intelligence and Zero-SIP \"Any AI for Siri\" require macOS 27.3 or later. Update via Software Update first, or continue with the pre-27.3 overseas unlock."
+                        "国行原生 Apple 智能（免关 SIP）需升级到 macOS 27.3 及以上；注：免 SIP「Siri 使用任何模型」仅限 27.3，27.3.1+ 已被系统拦截。可前往软件更新升级，或先按 27.3 以下解锁海外版。",
+                        ja: "中国版標準 Apple Intelligence（SIP 不要）は macOS 27.3 以降が必要です（SIP 不要のモデル切替は 27.3 のみ、27.3.1+ は制限）。先に更新するか、27.3 未満のまま海外版解除へ進んでください。",
+                        en: "Native China Apple Intelligence (no SIP) requires macOS 27.3+ (note: Zero-SIP Any AI bridge works on 27.3 only and is blocked on 27.3.1+). Update via Software Update or continue pre-27.3 overseas unlock."
                     ),
                     glyph: "arrow.up.circle.fill",
                     tint: .systemBlue,
@@ -1208,24 +1208,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 return
             }
             if state.snapshot.isChinaAITrackBlockingChatGPT {
-                showNotice(
-                    title: L("本机已是 \(osLabel)（27.3+）", ja: "本機は \(osLabel)（27.3 以降）です", en: "This Mac Runs \(osLabel) (27.3+)"),
-                    details: L(
-                        "当前处于 macOS 27.3+ 国行千问轨，支持免关 SIP「Siri 使用任何模型」；如果你确定要走与 27.3 以下相同的海外版解锁（含原生 ChatGPT，需恢复模式），点左侧继续。",
-                        ja: "現在は macOS 27.3+ 中国 Qwen 枠のため SIP 不要「Siri で任意モデル」が使えます。27.3 未満と同じ海外フル解除（純正 ChatGPT・要リカバリ）を選ぶ場合は左から続行できます。",
-                        en: "This Mac is on the macOS 27.3+ China Qwen track with Zero-SIP \"Any AI for Siri\". If you specifically want the pre-27.3 style full overseas unlock (native ChatGPT via Recovery Mode), continue on the left."
-                    ),
-                    glyph: "info.circle.fill",
-                    tint: .controlAccentColor,
-                    primaryTitle: L("按 27.3+ 继续", ja: "27.3 以降で続行", en: "Continue (27.3+)"),
-                    primaryAction: { [weak self] in
-                        self?.openTile(.appleIntelligence, bypassVersionGuide: true)
-                    },
-                    secondaryTitle: L("仍走海外版解锁", ja: "海外フル解除へ", en: "Overseas Unlock"),
-                    secondaryAction: { [weak self] in
-                        self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
-                    }
-                )
+                if state.snapshot.isQwenBridgeBlockedByOS {
+                    showNotice(
+                        title: L("本机已是 \(osLabel)（27.3.1+）", ja: "本機は \(osLabel)（27.3.1+）です", en: "This Mac Runs \(osLabel) (27.3.1+)"),
+                        details: L(
+                            "当前处于 \(osLabel) 国行千问轨（原生自带 Apple 智能，免 SIP 千问桥接已被系统拦截）；如需解锁海外完整版与原生 ChatGPT（需恢复模式），点右侧直接继续即可。",
+                            ja: "現在は \(osLabel) 中国 Qwen 枠です（標準 Apple Intelligence 対応・SIP 不要ブリッジは OS 制限）。海外フル版＋純正 ChatGPT（要リカバリ）は右からそのまま続行できます。",
+                            en: "This Mac is on the \(osLabel) China Qwen track (native Apple Intelligence included; Zero-SIP bridge is blocked by the OS). Continue on the right for full overseas unlock & native ChatGPT (Recovery Mode)."
+                        ),
+                        glyph: "info.circle.fill",
+                        tint: .controlAccentColor,
+                        primaryTitle: L("继续海外版解锁", ja: "海外版解除へ", en: "Overseas Unlock"),
+                        primaryAction: { [weak self] in
+                            self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
+                        },
+                        secondaryTitle: L("返回版本对比", ja: "比較へ戻る", en: "Back to Compare"),
+                        secondaryAction: { [weak self] in
+                            self?.showAppleIntelligenceVersionModal()
+                        }
+                    )
+                } else {
+                    showNotice(
+                        title: L("本机已是 \(osLabel)（27.3+）", ja: "本機は \(osLabel)（27.3 以降）です", en: "This Mac Runs \(osLabel) (27.3+)"),
+                        details: L(
+                            "当前处于 macOS 27.3 国行千问轨，支持免关 SIP「Siri 使用任何模型」；如果你确定要走与 27.3 以下相同的海外版解锁（含原生 ChatGPT，需恢复模式），点左侧继续。",
+                            ja: "現在は macOS 27.3 中国 Qwen 枠のため SIP 不要「Siri で任意モデル」が使えます。27.3 未満と同じ海外フル解除（純正 ChatGPT・要リカバリ）を選ぶ場合は左から続行できます。",
+                            en: "This Mac is on the macOS 27.3 China Qwen track with Zero-SIP \"Any AI for Siri\". If you specifically want the pre-27.3 style full overseas unlock (native ChatGPT via Recovery Mode), continue on the left."
+                        ),
+                        glyph: "info.circle.fill",
+                        tint: .controlAccentColor,
+                        primaryTitle: L("按 27.3+ 继续", ja: "27.3 以降で続行", en: "Continue (27.3+)"),
+                        primaryAction: { [weak self] in
+                            self?.openTile(.appleIntelligence, bypassVersionGuide: true)
+                        },
+                        secondaryTitle: L("仍走海外版解锁", ja: "海外フル解除へ", en: "Overseas Unlock"),
+                        secondaryAction: { [weak self] in
+                            self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
+                        }
+                    )
+                }
             } else {
                 showNotice(
                     title: L("本机已是 \(osLabel)（27.3+）", ja: "本機は \(osLabel)（27.3 以降）です", en: "This Mac Runs \(osLabel) (27.3+)"),
@@ -1404,7 +1425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     glyph: "exclamationmark.shield",
                     tint: .secondaryLabelColor,
                     primaryTitle: L("改走海外解锁", ja: "海外解除へ", en: "Overseas Unlock"),
-                    primaryAction: { [weak self] in self?.openTile(.appleIntelligence, bypassRouteGuide: true) },
+                    primaryAction: { [weak self] in self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true) },
                     secondaryTitle: L("关闭", ja: "閉じる", en: "Close"),
                     secondaryAction: { [weak self] in self?.dismissOverlay() }
                 )

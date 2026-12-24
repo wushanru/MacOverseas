@@ -535,7 +535,7 @@ import QuartzCore
         // Clicking Apple Intelligence first opens the 568x364 OS version selector (27.3+ vs <27.3 feature differences)
         let chLockedCards = app.state!.appleIntelligenceVersionCards()
         precondition(chLockedCards.count == 2 && !chLockedCards[0].isCurrentMac && chLockedCards[1].isCurrentMac, "macOS 27.2.1 CH/A must highlight Before 27.3 card as current Mac")
-        precondition(chLockedCards[0].badgeText == "升级可免关 SIP" && chLockedCards[1].badgeText == "当前本机 · macOS 27.2", "non-27.3 CH/A version cards must display accurate badges")
+        precondition(chLockedCards[0].badgeText == "升级可免关 SIP" && chLockedCards[1].badgeText == "当前本机 · macOS 27.2.1", "non-27.3 CH/A version cards must display accurate patch-level badges")
 
         tiles[0].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "Apple Intelligence click must open 568x364 OS version selector first")
@@ -1434,7 +1434,15 @@ import QuartzCore
             geoServicesCountryCode: "US", tileGroupStatus: .international,
             eligibility: .empty, probes: makeProbes()
         )
-        for (testSnap, is273) in [(qwenCHLocked, true), (chLockedSIP, false), (overseasPending273, true), (overseasPendingPre273, false)] {
+        let snap2731Pending = makeSnapshot(
+            region: .chinaMainland(code: "CH/A"),
+            osVersionString: "Version 27.3.1 (Build 26C91)",
+            kextDisabled: false,
+            eligibility: qwenCHLocked.eligibility
+        )
+        let cards2731 = LaunchpadState(snapshot: snap2731Pending, manualConfirmed: []).appleIntelligenceVersionCards()
+        precondition(cards2731[0].isCurrentMac && cards2731[0].badgeText == "当前本机 · macOS 27.3.1" && cards2731[0].bullets[1].isCaution, "27.3.1 CH/A version card must show patch version 27.3.1 and mark Zero-SIP bridge as restricted")
+        for (testSnap, is273) in [(qwenCHLocked, true), (snap2731Pending, true), (chLockedSIP, false), (overseasPending273, true), (overseasPendingPre273, false)] {
             app.apply(snapshot: testSnap, confirmed: ["gpt.step2"])
             for (lang, btn273, btnPre273, closeTitle) in [
                 (AppLanguage.zhHans, "选择 27.3 及以上", "选择 27.3 以下", "关闭"),
@@ -1953,7 +1961,9 @@ import QuartzCore
                     let tw = ceil((b.title as NSString).size(withAttributes: [.font: f]).width)
                     precondition(tw <= b.frame.width - 14, "27.3.1 blocked notice button truncated in \(lang): '\(b.title)' \(tw)px > \(b.frame.width - 14)px")
                 }
-                dismissBtn.performClick(nil)
+                goOverseasBtn.performClick(nil)
+                precondition(app.overlay != nil && app.overlay!.body.frame.width == 468, "27.3.1 改走海外解锁 CTA must jump straight to 468pt overseas choice modal in \(lang)")
+                click(closeTitle)
 
                 // (b) Installed 27.3.1 CH/A (upgraded from 27.3): orange cleanup badge, AI/ChatGPT no longer falsely satisfied, modal warns cleanly without subtitle truncation
                 app.apply(snapshot: snap2731Installed, confirmed: ["gpt.step2"])

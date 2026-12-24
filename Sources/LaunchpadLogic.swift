@@ -211,16 +211,21 @@ struct LaunchpadState {
 
     /// Clean, consistent display label for the detected macOS version shown inside the version selector.
     var detectedOSDisplayLabel: String {
+        let base: String
+        if snapshot.osMajorVersion > 0 {
+            base = snapshot.osPatchVersion > 0
+                ? "macOS \(snapshot.osMajorVersion).\(snapshot.osMinorVersion).\(snapshot.osPatchVersion)"
+                : "macOS \(snapshot.osMajorVersion).\(snapshot.osMinorVersion)"
+        } else {
+            base = "macOS"
+        }
         if snapshot.supportsChinaAITrackOS {
-            return "macOS \(snapshot.osMajorVersion).\(snapshot.osMinorVersion)"
+            return base
         }
         if snapshot.isOnQwenTrackOS {
             return "macOS 27.3+"
         }
-        if snapshot.osMajorVersion > 0 {
-            return "macOS \(snapshot.osMajorVersion).\(snapshot.osMinorVersion)"
-        }
-        return "macOS"
+        return base
     }
 
     var appleIntelligenceVersionGuideSubtitle: String {
@@ -236,6 +241,7 @@ struct LaunchpadState {
     /// Builds the side-by-side macOS 27.3+ vs. <27.3 feature-difference cards for the Apple Intelligence entry modal.
     func appleIntelligenceVersionCards() -> [AppleIntelligenceVersionCard] {
         let is273Plus = snapshot.isOnQwenTrackOS
+        let isBridgeBlocked = snapshot.isQwenBridgeBlockedByOS
         let os = detectedOSDisplayLabel
         let isChina = snapshot.regionClass.isChinaMainland
         let isOverseas = !isChina && snapshot.regionClass != .unknown
@@ -249,9 +255,24 @@ struct LaunchpadState {
             badge273Plus = L("新版特性 · 27.3+", ja: "新版機能 · 27.3+", en: "macOS 27.3+ Track")
         }
 
-        let subtitle273Plus = isOverseas
-            ? L("海外轨直通 · 免关 SIP", ja: "海外枠をそのまま利用 · SIP不要", en: "Overseas track · No SIP needed")
-            : L("双路线可选：免 SIP 桥接 / 海外版", ja: "2ルート選択可：SIP不要橋 / 海外版", en: "2 routes: Zero-SIP Bridge / Global")
+        let subtitle273Plus: String
+        if isOverseas {
+            subtitle273Plus = L("海外轨直通 · 免关 SIP", ja: "海外枠をそのまま利用 · SIP不要", en: "Overseas track · No SIP needed")
+        } else if isBridgeBlocked {
+            subtitle273Plus = L("国行原生自带 · 27.3.1+ 桥接受限", ja: "中国版標準 · 27.3.1+ 橋制限", en: "Native AI · Bridge blocked 27.3.1+")
+        } else {
+            subtitle273Plus = L("双路线可选：免 SIP 桥接 / 海外版", ja: "2ルート選択可：SIP不要橋 / 海外版", en: "2 routes: Zero-SIP Bridge / Global")
+        }
+
+        let secondBullet273Plus: AppleIntelligenceVersionBullet = isBridgeBlocked
+            ? AppleIntelligenceVersionBullet(
+                text: L("△ 免 SIP 换模型仅限 27.3（27.3.1+ 已受限）", ja: "△ SIP不要モデル切替は 27.3 のみ（27.3.1+ 制限）", en: "△ Zero-SIP bridge is 27.3 only (blocked 27.3.1+)"),
+                isCaution: true
+            )
+            : AppleIntelligenceVersionBullet(
+                text: L("✓ 27.3 可免 SIP 换任意模型（27.3.1+ 已受限）", ja: "✓ 27.3 で SIP 不要モデル切替可（27.3.1+ 制限）", en: "✓ Zero-SIP Any AI on 27.3 (blocked 27.3.1+)"),
+                isCaution: false
+            )
 
         let thirdBullet273Plus: String
         if isChina {
@@ -273,10 +294,7 @@ struct LaunchpadState {
                     text: L("✓ 国行原生自带 Apple 智能，免关 SIP 可用", ja: "✓ 中国版は Apple Intelligence 標準対応（SIP不要）", en: "✓ China Macs include native AI (Qwen, no SIP)"),
                     isCaution: false
                 ),
-                AppleIntelligenceVersionBullet(
-                    text: L("✓ 免 SIP 用「Siri 使用任何模型」，保留 iOS App", ja: "✓ SIP不要「Siriで任意モデル」対応・iOS維持", en: "✓ Zero-SIP Any AI for Siri; keeps iOS apps"),
-                    isCaution: false
-                ),
+                secondBullet273Plus,
                 AppleIntelligenceVersionBullet(
                     text: thirdBullet273Plus,
                     isCaution: false

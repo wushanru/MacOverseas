@@ -2,7 +2,7 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
-## [Unreleased]
+## [1.4.6] - 2026-12-25
 ### 更新内容
 - **内置低版本（`< 27.3`）国行 Apple Silicon 精准升级至 `macOS 27.3 (26C62)` 的官方终端下载脚本（中/日/英三语）**：
   - 在「Apple 智能」版本对比弹窗（低版本国行点选「选择 macOS 27.3」）与「Siri 使用任何模型（`27.3 专有`）」弹窗中，为运行 `macOS 11.0–27.2.x` 的国行 Apple Silicon 机型内置 **「终端下载 27.3」** 按钮（不新增首页入口，且对 `27.3`、`27.3.1+`、外版与 Intel 机型严格隐藏防误触）；

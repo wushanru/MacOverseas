@@ -2,6 +2,26 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+### 更新内容
+- **内置低版本（`< 27.3`）国行 Apple Silicon 精准升级至 `macOS 27.3 (26C62)` 的官方终端下载脚本（中/日/英三语）**：
+  - 在「Apple 智能」版本对比弹窗（低版本国行点选「选择 macOS 27.3」）与「Siri 使用任何模型（`27.3 专有`）」弹窗中，为运行 `macOS 11.0–27.2.x` 的国行 Apple Silicon 机型内置 **「终端下载 27.3」** 按钮（不新增首页入口，且对 `27.3`、`27.3.1+`、外版与 Intel 机型严格隐藏防误触）；
+  - 点击后以 `0700` 原子防符号链接方式写入 `~/Library/Caches/MacOverseas/download-macos-27.3.command` 并直接通过 `Terminal.app` 启动（零 TCC 自动化弹窗、零额外提权），脚本内置架构提示、版本防降级拦截、35 GB 磁盘空间检查、`caffeinate -i` 防休眠与苹果官方 `/usr/sbin/softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer`（下载完自动弹出安装器），完成后醒目提醒关闭「自动安装 macOS 更新」以防自动升至 `27.3.1`，并附带「复制命令」一键兜底。
+
+### 修改内容
+- `Sources/LaunchpadLogic.swift`：新增 `LaunchpadState.canDownloadMacOS273Installer` 精准门控与 `MacOS273InstallerBuilder`（三语 `.command` 脚本生成与 `0700` 原子写入防符号链接落盘）。
+- `Sources/main.swift`：新增 `launchMacOS273Downloader()`（优先通过 `NSWorkspace` 唤起系统 `Terminal.app` 执行 `.command` 并展示确认/复制命令兜底弹窗），接入 `handleAppleIntelligenceVersionChoice(.macOS273Exact)` 与 `openQwenBridgeTile()`（`.bridgeOSOnly`）。
+- `Tests/LaunchpadTests.swift`、`README.md`、`README.ja.md`、`README.en.md`：新增全量门控真值表、`0700` 权限与防符号链接替换单测、三语生成脚本 `bash -n` 语法校验、点击/复制与三语零截断零裁切 UI 回归单测，并同步三语 README FAQ 说明。
+
+### 原因与踩坑
+- 系统设置「软件更新」现已直接推送 `macOS 27.3.1+`（本地 CA 千问桥接失效），而 macOS 的延迟更新描述文件（`.mobileconfig`）在个人未监管 Mac 上不可用；调用系统原生 `softwareupdate --fetch-full-installer --full-installer-version 27.3 --launch-installer` 实测免 `sudo` 且苹果官方签名仍有效，可让低版本用户无损精准升至 `27.3 (26C62)`。
+- 脚本生成英文字符串时避免在双引号 `echo` 内嵌套未转义双引号，并通过单测对中/日/英三语脚本逐一执行 `/bin/bash -n` 保证语法零失误。
+
+### 验证方式
+- 运行完整 `bash build.sh /tmp/MacOverseas-verify.app`（28 项 Core/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量 UI 含三语 `.command` `bash -n`/权限/防符号链接/零截断单测 + Universal 2 验签）与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全量通过。
+
+---
+
 ## [1.4.5] - 2026-12-25
 ### 更新内容
 - **重构「关于作者」弹窗为投音官网（`touyin.xiaoyuboi.com/#author`）同款单栏卡片布局，并彻底移除橘皮阿一头像与联系方式（中/日/英三语）**：

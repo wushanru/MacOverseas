@@ -239,6 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     #if LAUNCHPAD_TEST
     var lastLaunchedTarget: ScenarioLaunchTarget?
     var lastOpenedExternalURL: String?
+    var lastLaunchedCommandScriptURL: URL?
+    var testCommandScriptDirectory: URL?
     var testStuckReasonOverride: AppUpdateStuckReason?
     #endif
 
@@ -1235,7 +1237,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
                 return
             }
-            if state.snapshot.regionClass.isChinaMainland {
+            if state.canDownloadMacOS273Installer {
+                showNotice(
+                    title: L("升级至 macOS 27.3（26C62）", ja: "macOS 27.3（26C62）へ更新", en: "Upgrade to macOS 27.3 (26C62)"),
+                    details: L(
+                        "本机为 \(osLabel)。系统设置更新会直接升至 27.3.1+（桥接已失效），点下方可通过苹果官方命令精准下载 27.3（约 18 GB，下完自动弹出安装器）。\n\n升级后请关闭「自动安装 macOS 更新」，或直接按非 27.3 走半关 SIP 解锁。",
+                        ja: "本機は \(osLabel) です。通常更新は 27.3.1+ になります（ブリッジ不可）。下から Apple 公式コマンドで 27.3 のみ取得できます（約 18 GB・完了後に自動起動）。\n\n更新後は自動インストールをオフにするか、このまま半 SIP 解除へ進めます。",
+                        en: "This Mac runs \(osLabel). Software Update jumps to 27.3.1+ (blocking the bridge). Click below to download exact macOS 27.3 via Apple's command (~18 GB, auto-launches).\n\nTurn off automatic OS installs after upgrading, or continue with half-SIP unlock now."
+                    ),
+                    glyph: "arrow.down.circle.fill",
+                    tint: .systemBlue,
+                    primaryTitle: L("终端下载 27.3", ja: "27.3 を端末取得", en: "Download 27.3"),
+                    primaryAction: { [weak self] in
+                        self?.launchMacOS273Downloader()
+                    },
+                    secondaryTitle: L("按非 27.3 继续", ja: "27.3 以外で続行", en: "Continue Now"),
+                    secondaryAction: { [weak self] in
+                        self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
+                    }
+                )
+            } else if state.snapshot.regionClass.isChinaMainland {
                 showNotice(
                     title: L("当前本机为 \(osLabel)（非 27.3）", ja: "本機は \(osLabel)（27.3 以外）です", en: "This Mac Runs \(osLabel) (Non-27.3)"),
                     details: L(
@@ -1442,16 +1463,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case .bridgeRunning, .bridgeNeedsUpgrade, .bridgeNeedsQwen, .bridgeStopped, .bridgeReady:
             showQwenBridgeModal()
         case .bridgeOSOnly:
-            showNotice(
-                title: L("Siri 使用任何模型 · macOS 27.3 专有", ja: "Siri で任意モデル · macOS 27.3 専用", en: "Siri Any Model · macOS 27.3 Only"),
-                details: L(
-                    "「Siri 使用任何模型」利用 macOS 27.3（26C62）国行千问入口实现免关 SIP 替换为 GPT / Claude / Gemini / DeepSeek 等大模型（27.3.1+ 已被系统拦截）；当前系统或 27.3.1+ 国行请改走海外版 + 原生 ChatGPT 扩展。",
-                    ja: "「Siri で任意モデル」は macOS 27.3（26C62）の中国 Qwen 枠から SIP 不要で任意モデルへ接続する機能です（27.3.1+ は OS 制限）。現在の環境や 27.3.1+ では海外切替で純正 ChatGPT 拡張をご利用ください。",
-                    en: "\"Siri Any Model\" bridges macOS 27.3 (26C62)'s China Qwen extension to GPT, Claude, Gemini, DeepSeek, or any model without disabling SIP (blocked on 27.3.1+). On this system or 27.3.1+, switch to the overseas track for native ChatGPT."
-                ),
-                glyph: "bolt.shield",
-                tint: .secondaryLabelColor
-            )
+            if state.canDownloadMacOS273Installer {
+                let osLabel = state.detectedOSDisplayLabel
+                let canUseOverseasNow = state.snapshot.supportsAppleIntelligenceOS
+                showNotice(
+                    title: L("Siri 使用任何模型 · macOS 27.3 专有", ja: "Siri で任意モデル · macOS 27.3 専用", en: "Siri Any Model · macOS 27.3 Only"),
+                    details: L(
+                        "本机为 \(osLabel)。免 SIP 替换 GPT / Claude / Gemini / DeepSeek 仅限 macOS 27.3（26C62），直接点系统更新会跳到 27.3.1+（桥接已失效）。\n\n点下方可通过终端官方命令精准下载 27.3（约 18 GB，下完自动弹出安装器），升级后记得关闭自动安装系统更新。",
+                        ja: "本機は \(osLabel) です。SIP 不要の任意モデル切替は macOS 27.3（26C62）限定で、通常更新は 27.3.1+ になります（ブリッジ不可）。\n\n下から端末の公式コマンドで 27.3 のみ取得できます（約 18 GB・自動起動）。更新後は自動インストールをオフにしてください。",
+                        en: "This Mac runs \(osLabel). Zero-SIP Any AI works only on macOS 27.3 (26C62), while Software Update jumps to 27.3.1+ (blocking the bridge).\n\nClick below to fetch exact 27.3 in Terminal (~18 GB, auto-launches), and turn off automatic OS installs afterward."
+                    ),
+                    glyph: "arrow.down.circle.fill",
+                    tint: .systemBlue,
+                    primaryTitle: L("终端下载 27.3", ja: "27.3 を端末取得", en: "Download 27.3"),
+                    primaryAction: { [weak self] in self?.launchMacOS273Downloader() },
+                    secondaryTitle: canUseOverseasNow
+                        ? L("改走海外解锁", ja: "海外解除へ", en: "Overseas Unlock")
+                        : L("关闭", ja: "閉じる", en: "Close"),
+                    secondaryAction: { [weak self] in
+                        if canUseOverseasNow {
+                            self?.openTile(.appleIntelligence, bypassVersionGuide: true, bypassRouteGuide: true)
+                        } else {
+                            self?.dismissOverlay()
+                        }
+                    }
+                )
+            } else {
+                showNotice(
+                    title: L("Siri 使用任何模型 · macOS 27.3 专有", ja: "Siri で任意モデル · macOS 27.3 専用", en: "Siri Any Model · macOS 27.3 Only"),
+                    details: L(
+                        "「Siri 使用任何模型」利用 macOS 27.3（26C62）国行千问入口实现免关 SIP 替换为 GPT / Claude / Gemini / DeepSeek 等大模型（27.3.1+ 已被系统拦截）；当前系统或 27.3.1+ 国行请改走海外版 + 原生 ChatGPT 扩展。",
+                        ja: "「Siri で任意モデル」は macOS 27.3（26C62）の中国 Qwen 枠から SIP 不要で任意モデルへ接続する機能です（27.3.1+ は OS 制限）。現在の環境や 27.3.1+ では海外切替で純正 ChatGPT 拡張をご利用ください。",
+                        en: "\"Siri Any Model\" bridges macOS 27.3 (26C62)'s China Qwen extension to GPT, Claude, Gemini, DeepSeek, or any model without disabling SIP (blocked on 27.3.1+). On this system or 27.3.1+, switch to the overseas track for native ChatGPT."
+                    ),
+                    glyph: "bolt.shield",
+                    tint: .secondaryLabelColor
+                )
+            }
         case .bridgeOSBlocked(let installed):
             if installed {
                 showNotice(
@@ -5204,6 +5252,87 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 tint: .systemOrange
             )
             return
+        }
+        #endif
+    }
+
+    private func launchMacOS273Downloader() {
+        let showLaunchedNotice = { [weak self] in
+            self?.recheckOnReturn = .appleIntelligence
+            self?.showNotice(
+                title: L("已在终端启动 27.3 下载", ja: "端末で 27.3 取得を開始", en: "Downloading 27.3 in Terminal"),
+                details: L(
+                    "终端正在通过苹果官方命令下载 macOS 27.3（26C62，约 18 GB），完成后会自动弹出安装器。\n\n升级进入 27.3 后，记得在「系统设置 → 软件更新」关闭「自动安装 macOS 更新」，再回到本软件重新检测。",
+                    ja: "端末で Apple 公式コマンドにより macOS 27.3（26C62・約 18 GB）を取得中です。完了するとインストーラが自動で開きます。\n\n更新後は「システム設定 → ソフトウェアアップデート」で自動インストールをオフにしてください。",
+                    en: "Terminal is fetching exact macOS 27.3 (26C62, ~18 GB) via Apple's official command and will auto-launch the installer when done.\n\nAfter upgrading, turn off \"Install macOS updates\" in Software Update settings, then recheck here."
+                ),
+                glyph: "terminal.fill",
+                tint: .systemGreen,
+                primaryTitle: L("好的", ja: "OK", en: "OK"),
+                secondaryTitle: L("复制命令", ja: "コマンドコピー", en: "Copy Command"),
+                secondaryButtonAction: { [weak self] sender in
+                    if self?.copyToPasteboard(MacOS273InstallerBuilder.cliCommand) == true {
+                        sender.title = L("已复制命令", ja: "コピー済み", en: "Command Copied")
+                    }
+                }
+            )
+        }
+        let showFallbackNotice = { [weak self] in
+            self?.showNotice(
+                title: L("未能自动打开终端", ja: "ターミナルを開けませんでした", en: "Couldn't Open Terminal"),
+                details: L(
+                    "请点下方复制命令，手动打开「终端」粘贴并回车执行，即可精准下载 macOS 27.3（26C62）官方安装器。",
+                    ja: "下のボタンからコマンドをコピーし、「ターミナル」に貼り付けて実行すると macOS 27.3（26C62）を取得できます。",
+                    en: "Copy the command below, open Terminal, paste and press Return to download the official macOS 27.3 (26C62) installer."
+                ),
+                glyph: "exclamationmark.circle",
+                tint: .systemOrange,
+                primaryTitle: L("好的", ja: "OK", en: "OK"),
+                secondaryTitle: L("复制命令", ja: "コマンドコピー", en: "Copy Command"),
+                secondaryButtonAction: { [weak self] sender in
+                    if self?.copyToPasteboard(MacOS273InstallerBuilder.cliCommand) == true {
+                        sender.title = L("已复制命令", ja: "コピー済み", en: "Command Copied")
+                    }
+                }
+            )
+        }
+
+        #if LAUNCHPAD_TEST
+        let targetDir = testCommandScriptDirectory ?? FileManager.default.temporaryDirectory
+            .appendingPathComponent("MacOverseas-273-Test-\(UUID().uuidString)")
+        do {
+            let scriptURL = try MacOS273InstallerBuilder.writeCommandScript(to: targetDir)
+            lastLaunchedCommandScriptURL = scriptURL
+            showLaunchedNotice()
+        } catch {
+            lastLaunchedCommandScriptURL = nil
+            showFallbackNotice()
+        }
+        return
+        #else
+        guard let scriptURL = try? MacOS273InstallerBuilder.writeCommandScript() else {
+            showFallbackNotice()
+            return
+        }
+        let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+        if FileManager.default.fileExists(atPath: terminalURL.path) {
+            let cfg = NSWorkspace.OpenConfiguration()
+            cfg.activates = true
+            NSWorkspace.shared.open([scriptURL], withApplicationAt: terminalURL, configuration: cfg) { _, err in
+                DispatchQueue.main.async {
+                    if err == nil {
+                        showLaunchedNotice()
+                    } else if NSWorkspace.shared.open(scriptURL) {
+                        showLaunchedNotice()
+                    } else {
+                        showFallbackNotice()
+                    }
+                }
+            }
+        } else if NSWorkspace.shared.open(scriptURL) {
+            showLaunchedNotice()
+        } else {
+            showFallbackNotice()
         }
         #endif
     }

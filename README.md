@@ -1,5 +1,19 @@
 <div align="center">
 
+<p>
+  <a href="https://shop.xiaoyu.ing/"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/yushu.svg#dark" /><img
+    src="assets/studio/yushu.svg" width="24%" height="76" alt="宇数小店 · AI 订阅 · 社群" /></picture></a><a href="assets/qr-wechat.png"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
+    src="assets/studio/wechat.svg" width="19%" height="76" alt="公众号 · 小宇黑科技，查看二维码" /></picture></a><a href="https://space.bilibili.com/82363089"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/bilibili.svg#dark" /><img
+    src="assets/studio/bilibili.svg" width="19%" height="76" alt="B 站 · 小宇Boi" /></picture></a><a href="https://x.com/xiaoyuboi"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/x.svg#dark" /><img
+    src="assets/studio/x.svg" width="19%" height="76" alt="X · @xiaoyuboi" /></picture></a><a href="https://github.com/yushu-ing/.github/blob/main/profile/QQ.md"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/qq.svg#dark" /><img
+    src="assets/studio/qq.svg" width="19%" height="76" alt="QQ · 复制号码或加入频道" /></picture></a>
+</p>
+
 <img src="assets/icon.png" alt="Mac解锁助手 (MacOverseas) — macOS Apple Ecosystem Unlock App Icon" width="96" />
 
 # Mac解锁助手（MacOverseas）
@@ -32,20 +46,6 @@
 </p>
 
 [📦 全部版本 / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 网页版指南](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 大解锁场景](#覆盖的-8-大外区解锁场景) · [🚀 快速上手](#怎么用) · [🛡 权限与隐私](#权限边界风险声明与网络隐私披露) · [💬 问题反馈](#问题反馈与交流)
-
-<p>
-  <a href="https://yushu.ing"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/yushu.svg#dark" /><img
-    src="assets/studio/yushu.svg" width="24%" height="76" alt="宇数工作室 · yushu.ing" /></picture></a><a href="assets/qr-wechat.png"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
-    src="assets/studio/wechat.svg" width="19%" height="76" alt="公众号 · 小宇黑科技，查看二维码" /></picture></a><a href="https://space.bilibili.com/82363089"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/bilibili.svg#dark" /><img
-    src="assets/studio/bilibili.svg" width="19%" height="76" alt="B 站 · 小宇Boi" /></picture></a><a href="https://x.com/xiaoyuboi"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/x.svg#dark" /><img
-    src="assets/studio/x.svg" width="19%" height="76" alt="X · @xiaoyuboi" /></picture></a><a href="https://github.com/yushu-ing/.github/blob/main/profile/QQ.md"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/qq.svg#dark" /><img
-    src="assets/studio/qq.svg" width="19%" height="76" alt="QQ · 复制号码或加入频道" /></picture></a>
-</p>
 
 <img src="assets/preview-home.png" alt="Mac解锁助手 (MacOverseas) 主界面：macOS Unlock Launchpad 全部已就绪与 8 项外区能力" width="760" />
 

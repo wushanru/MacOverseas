@@ -1,5 +1,19 @@
 <div align="center">
 
+<p>
+  <a href="https://shop.xiaoyu.ing/"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/yushu.svg#dark" /><img
+    src="assets/studio/yushu.svg" width="24%" height="76" alt="宇数小店（Yushu ショップ）· AI 订阅 · 社群" /></picture></a><a href="assets/qr-wechat.png"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
+    src="assets/studio/wechat.svg" width="19%" height="76" alt="WeChat · 小宇黑科技の QR コード" /></picture></a><a href="https://space.bilibili.com/82363089"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/bilibili.svg#dark" /><img
+    src="assets/studio/bilibili.svg" width="19%" height="76" alt="Bilibili · 小宇Boi" /></picture></a><a href="https://x.com/xiaoyuboi"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/x.svg#dark" /><img
+    src="assets/studio/x.svg" width="19%" height="76" alt="X · @xiaoyuboi" /></picture></a><a href="https://github.com/yushu-ing/.github/blob/main/profile/QQ.md"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/qq.svg#dark" /><img
+    src="assets/studio/qq.svg" width="19%" height="76" alt="QQ · 番号をコピー、またはチャンネルに参加" /></picture></a>
+</p>
+
 <img src="assets/icon.png" alt="MacOverseas アプリアイコン" width="96" />
 
 # MacOverseas（Mac解锁助手）
@@ -32,20 +46,6 @@
 </p>
 
 [📦 全リリース / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web ガイド](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 つの対応シナリオ](#対応する-8-つの海外機能シナリオ) · [🚀 使い方](#使い方) · [🛡 権限とプライバシー](#権限の範囲リスクおよびプライバシー開示) · [💬 フィードバック](#フィードバックお問い合わせ)
-
-<p>
-  <a href="https://yushu.ing"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/yushu.svg#dark" /><img
-    src="assets/studio/yushu.svg" width="24%" height="76" alt="宇数工作室 · 公式サイト yushu.ing" /></picture></a><a href="assets/qr-wechat.png"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
-    src="assets/studio/wechat.svg" width="19%" height="76" alt="WeChat · 小宇黑科技の QR コード" /></picture></a><a href="https://space.bilibili.com/82363089"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/bilibili.svg#dark" /><img
-    src="assets/studio/bilibili.svg" width="19%" height="76" alt="Bilibili · 小宇Boi" /></picture></a><a href="https://x.com/xiaoyuboi"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/x.svg#dark" /><img
-    src="assets/studio/x.svg" width="19%" height="76" alt="X · @xiaoyuboi" /></picture></a><a href="https://github.com/yushu-ing/.github/blob/main/profile/QQ.md"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/qq.svg#dark" /><img
-    src="assets/studio/qq.svg" width="19%" height="76" alt="QQ · 番号をコピー、またはチャンネルに参加" /></picture></a>
-</p>
 
 <img src="assets/preview-home-ja.png" alt="MacOverseas メイン画面：すべて準備完了・ツールバー中/日切替と 8 つの海外 Apple 機能" width="760" />
 

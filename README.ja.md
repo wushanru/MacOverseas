@@ -1,7 +1,7 @@
 <div align="center">
 
 <p>
-  <a href="https://shop.xiaoyu.ing/"><picture><source
+  <a href="https://shop.xiaoyu.ing/?utm_source=github&amp;utm_medium=readme_top&amp;utm_campaign=macoverseas&amp;utm_content=ja"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/shop.svg#dark" /><img
     src="assets/studio/shop.svg" width="24%" height="76" alt="宇数小店（Yushu ショップ）· AI 订阅 · 社群" /></picture></a><a href="assets/qr-wechat.png"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
@@ -271,7 +271,7 @@ shasum -a 256 MacOverseas-1.4.4-macOS-Universal.dmg
   </tr>
 </table>
 
-> **開発を応援する（Yushu Studio 公式ショップ）**：各種 AI 関連サービスをお探しの方は、スタジオ直営の **[Yushu ショップ（shop.xiaoyu.ing）](https://shop.xiaoyu.ing)** もぜひご覧ください。皆さまの応援が本アプリの無料公開・継続メンテナンスの支えになります。
+> **開発を応援する（Yushu Studio 公式ショップ）**：各種 AI 関連サービスをお探しの方は、スタジオ直営の **[Yushu ショップ（shop.xiaoyu.ing）](https://shop.xiaoyu.ing/?utm_source=github&utm_medium=readme_footer&utm_campaign=macoverseas&utm_content=ja)** もぜひご覧ください。皆さまの応援が本アプリの無料公開・継続メンテナンスの支えになります。
 >
 > **新アプリ・アイデア提案**：作ってほしいツールや開発アイデアがあれば、[`jpay38324@yushu.ing`](mailto:jpay38324@yushu.ing) までメールでお気軽にお送りください（アプリ内の「Starで応援 → 作ってほしいアプリを提案」からもテンプレート付きで送信できます）。
 

@@ -1,7 +1,7 @@
 <div align="center">
 
 <p>
-  <a href="https://shop.xiaoyu.ing/"><picture><source
+  <a href="https://shop.xiaoyu.ing/?utm_source=github&amp;utm_medium=readme_top&amp;utm_campaign=macoverseas&amp;utm_content=zh"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/shop.svg#dark" /><img
     src="assets/studio/shop.svg" width="24%" height="76" alt="宇数小店 · AI 订阅 · 社群" /></picture></a><a href="assets/qr-wechat.png"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
@@ -282,7 +282,7 @@ shasum -a 256 MacOverseas-1.4.4-macOS-Universal.dmg
   </tr>
 </table>
 
-> **支持我们（宇数工作室自营）**：如果你有各类 AI 实用与周边服务需求，欢迎点开逛逛我们自营的 **[宇数小店（shop.xiaoyu.ing）](https://shop.xiaoyu.ing)** —— 你的每一笔支持都在助力 Mac解锁助手持续免费开源维护。
+> **支持我们（宇数工作室自营）**：如果你有各类 AI 实用与周边服务需求，欢迎点开逛逛我们自营的 **[宇数小店（shop.xiaoyu.ing）](https://shop.xiaoyu.ing/?utm_source=github&utm_medium=readme_footer&utm_campaign=macoverseas&utm_content=zh)** —— 你的每一笔支持都在助力 Mac解锁助手持续免费开源维护。
 >
 > **新软件想法 / 需求投递**：如果你有其他想做的效率工具或软件创意，欢迎直接发邮件至 [`jpay38324@yushu.ing`](mailto:jpay38324@yushu.ing)（也可在软件内「鼓励作者 → 有其他想做的软件？提交想法」一键带模板发送或复制邮箱）。
 

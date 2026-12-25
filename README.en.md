@@ -1,7 +1,7 @@
 <div align="center">
 
 <p>
-  <a href="https://shop.xiaoyu.ing/"><picture><source
+  <a href="https://shop.xiaoyu.ing/?utm_source=github&amp;utm_medium=readme_top&amp;utm_campaign=macoverseas&amp;utm_content=en"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/shop.svg#dark" /><img
     src="assets/studio/shop.svg" width="24%" height="76" alt="Yushu Shop · AI Subscriptions & Community" /></picture></a><a href="assets/qr-wechat.png"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
@@ -287,7 +287,7 @@ Found a bug, false positive, or compatibility issue? **GitHub Issues** (ideal fo
   </tr>
 </table>
 
-> **Support Us (Yushu Studio Official Shop)**: Looking for curated AI services and studio perks? Feel free to explore our self-operated **[Yushu Shop (shop.xiaoyu.ing)](https://shop.xiaoyu.ing)** — every bit of support helps keep MacOverseas free and actively maintained.
+> **Support Us (Yushu Studio Official Shop)**: Looking for curated AI services and studio perks? Feel free to explore our self-operated **[Yushu Shop (shop.xiaoyu.ing)](https://shop.xiaoyu.ing/?utm_source=github&utm_medium=readme_footer&utm_campaign=macoverseas&utm_content=en)** — every bit of support helps keep MacOverseas free and actively maintained.
 >
 > **Submit a Software Idea**: Have another tool idea or custom software request? Send us an email at [`jpay38324@yushu.ing`](mailto:jpay38324@yushu.ing) (or open **Star Repo → Have another app idea? Pitch us** inside the app to compose with a pre-filled template or copy the address).
 

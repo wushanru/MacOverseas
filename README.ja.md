@@ -2,8 +2,8 @@
 
 <p>
   <a href="https://shop.xiaoyu.ing/"><picture><source
-    media="(prefers-color-scheme: dark)" srcset="assets/studio/yushu.svg#dark" /><img
-    src="assets/studio/yushu.svg" width="24%" height="76" alt="宇数小店（Yushu ショップ）· AI 订阅 · 社群" /></picture></a><a href="assets/qr-wechat.png"><picture><source
+    media="(prefers-color-scheme: dark)" srcset="assets/studio/shop.svg#dark" /><img
+    src="assets/studio/shop.svg" width="24%" height="76" alt="宇数小店（Yushu ショップ）· AI 订阅 · 社群" /></picture></a><a href="assets/qr-wechat.png"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/wechat.svg#dark" /><img
     src="assets/studio/wechat.svg" width="19%" height="76" alt="WeChat · 小宇黑科技の QR コード" /></picture></a><a href="https://space.bilibili.com/82363089"><picture><source
     media="(prefers-color-scheme: dark)" srcset="assets/studio/bilibili.svg#dark" /><img

@@ -48,11 +48,9 @@ private func precondition(
             let wxImg = FeedbackAssetLoader.qrImage(named: "qr-wechat-mp", ext: "jpg")
             let bridgeIcon = FeedbackAssetLoader.bundledImage(named: "icon-multi-ai-bridge", ext: "png")
             let authorAvatar = FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg")
-            let chuupiAvatar = FeedbackAssetLoader.bundledImage(named: "chuupi-avatar", ext: "png")
-            let studioLogo = FeedbackAssetLoader.bundledImage(named: "icon-studio-yushu", ext: "png")
             let socialIcons = ["icon-social-wechat", "icon-social-bilibili", "icon-social-x", "icon-social-qq"]
                 .compactMap { FeedbackAssetLoader.bundledImage(named: $0, ext: "png") }
-            precondition(qqImg != nil && wxImg != nil && bridgeIcon != nil && authorAvatar != nil && chuupiAvatar != nil && studioLogo != nil && socialIcons.count == 4, "bundled QR, multi-AI bridge, dual avatars, studio logo & social dock assets must load")
+            precondition(qqImg != nil && wxImg != nil && bridgeIcon != nil && authorAvatar != nil && socialIcons.count == 4, "bundled QR, multi-AI bridge, Xiaoyu author avatar & social dock assets must load")
             let qqCI = CIImage(contentsOf: resDir.appendingPathComponent("qr-qq-channel.png"))!
             let wxCI = CIImage(contentsOf: resDir.appendingPathComponent("qr-wechat-mp.jpg"))!
             let qqDecoded = (qrDetector.features(in: qqCI) as? [CIQRCodeFeature])?.compactMap(\.messageString) ?? []
@@ -2427,21 +2425,27 @@ private func precondition(
             app.updater.setTestState(.upToDate(currentVersion: appVersionString, checkedAt: Date()))
             click(lang == .zhHans ? "好的" : "OK")
 
-            // 4) Upgraded About modal (dual avatars + 4 social dock + yushu.ing hero + 5 project rows + full-width Yushu Shop support banner) zero truncation & copy actions
+            // 4) Touyin-website-style About Author modal (single Xiaoyu avatar + Bilibili UP badge + topics + full-width 4-col social dock + Yushu Shop amber banner + action pills)
             app.showAbout()
-            guard let aboutBody = app.overlay?.body else { fatalError("expected upgraded About modal in \(lang)") }
+            guard let aboutBody = app.overlay?.body else { fatalError("expected Touyin-style About modal in \(lang)") }
             aboutBody.layoutSubtreeIfNeeded()
             precondition(aboutBody.frame.width == 616 && aboutBody.frame.height == 372, "About modal must fit 700x396 main window cleanly at 616x372 in \(lang)")
             let avatarBtns = collectSubviews(of: AboutAvatarButton.self, inside: aboutBody)
-            let heroBtns = collectSubviews(of: AboutWebsiteHeroButton.self, inside: aboutBody)
+            let biliBadges = collectSubviews(of: AboutBiliBadgeView.self, inside: aboutBody)
+            let topicPills = collectSubviews(of: AboutTopicPillView.self, inside: aboutBody)
             let shopBtns = collectSubviews(of: AboutShopBannerButton.self, inside: aboutBody)
             let dockBtns = collectSubviews(of: AboutSocialDockButton.self, inside: aboutBody)
             let linkRows = collectSubviews(of: AboutLinkRowButton.self, inside: aboutBody)
-            precondition(avatarBtns.count == 2 && heroBtns.count == 1 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.count == 5, "About modal must render 2 avatars, 1 prominent website hero, 1 studio shop support banner, 4 social dock buttons and 5 project/contact rows in \(lang)")
+            let aboutTexts = collectSubviews(of: NSTextField.self, inside: aboutBody).map(\.stringValue).joined(separator: "\n")
+            precondition(avatarBtns.count == 1 && biliBadges.count == 1 && topicPills.count == 2 && shopBtns.count == 1 && dockBtns.count == 4 && linkRows.isEmpty, "About modal must render single Xiaoyu avatar, 1 Bilibili UP badge, 2 topic pills, 4 social dock buttons, 1 Yushu Shop banner and 0 legacy link rows in \(lang)")
+            precondition(!aboutTexts.contains("橘皮阿一") && !aboutTexts.contains("Chuupiayi") && !aboutTexts.contains("sanvalleys"), "About modal must not contain removed Chuupiayi name or contact info in \(lang)")
+            precondition(aboutTexts.contains("UID: 82363089"), "About modal must show Xiaoyu UID in \(lang)")
             assertNoModalButtonTruncation(lang, "about")
-            for hero in heroBtns {
-                precondition(hero.heroTitleDisplayWidth >= hero.heroTitleNeededWidth, "About website hero title truncated in \(lang): \(hero.heroTitleNeededWidth)px > \(hero.heroTitleDisplayWidth)px")
-                precondition(hero.heroCTADisplayWidth >= hero.heroCTANeededWidth, "About website hero CTA truncated in \(lang): \(hero.heroCTANeededWidth)px > \(hero.heroCTADisplayWidth)px")
+            for badge in biliBadges {
+                precondition(badge.badgeDisplayWidth >= badge.badgeNeededWidth, "About Bilibili UP badge truncated in \(lang): \(badge.badgeNeededWidth)px > \(badge.badgeDisplayWidth)px")
+            }
+            for topic in topicPills {
+                precondition(topic.topicDisplayWidth >= topic.topicNeededWidth, "About topic pill truncated in \(lang): \(topic.topicNeededWidth)px > \(topic.topicDisplayWidth)px")
             }
             for shop in shopBtns {
                 precondition(shop.shopTitleDisplayWidth >= shop.shopTitleNeededWidth, "About shop banner title truncated in \(lang): \(shop.shopTitleNeededWidth)px > \(shop.shopTitleDisplayWidth)px")
@@ -2451,21 +2455,31 @@ private func precondition(
                 precondition(shop.shopCTADisplayWidth >= shop.shopCTANeededWidth, "About shop banner CTA truncated in \(lang): \(shop.shopCTANeededWidth)px > \(shop.shopCTADisplayWidth)px")
             }
             for dock in dockBtns {
+                precondition(dock.dockTitleDisplayWidth + 1 >= dock.dockTitleNeededWidth, "About social dock title truncated in \(lang): \(dock.dockTitleNeededWidth)px > \(dock.dockTitleDisplayWidth)px")
                 precondition(dock.dockSubDisplayWidth + 1 >= dock.dockSubNeededWidth, "About social dock subtitle truncated in \(lang): \(dock.dockSubNeededWidth)px > \(dock.dockSubDisplayWidth)px")
             }
-            for row in linkRows {
-                precondition(row.titleDisplayWidth >= row.titleNeededWidth, "About link row title truncated in \(lang): '\(row.rowTitle)' needs \(row.titleNeededWidth)px > \(row.titleDisplayWidth)px")
-                precondition(row.metaDisplayWidth >= row.metaNeededWidth, "About link row meta truncated in \(lang): '\(row.rowMeta)' needs \(row.metaNeededWidth)px > \(row.metaDisplayWidth)px")
+            let actionButtons = collectSubviews(of: LaunchActionButton.self, inside: aboutBody)
+                .filter { $0.frame.minY >= 295 }
+                .sorted { $0.frame.minX < $1.frame.minX }
+            precondition(actionButtons.count == 4, "About modal bottom action strip must render 4 pills in \(lang), got \(actionButtons.count)")
+            for i in 1..<actionButtons.count {
+                precondition(actionButtons[i].frame.minX >= actionButtons[i - 1].frame.maxX + 6, "About bottom action pills overlapped in \(lang)")
             }
             dockBtns[0].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorWechatAccount, "About WeChat dock must copy 小宇黑科技")
             dockBtns[3].performClick(nil)
             precondition(board.string(forType: .string) == LocalSystemInspector.authorQQNumber, "About QQ dock must copy 1362771823")
             app.lastOpenedExternalURL = nil
-            avatarBtns[1].performClick(nil)
-            precondition(app.lastOpenedExternalURL == LocalSystemInspector.chuupiXProfileURL && LocalSystemInspector.chuupiXProfileURL == "https://x.com/sanvalleys", "Clicking Chuupiayi avatar in About modal must open https://x.com/sanvalleys in \(lang)")
-            linkRows[4].performClick(nil)
-            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email row must copy hi@yushu.ing")
+            avatarBtns[0].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.authorBilibiliURL, "Clicking Xiaoyu avatar in About modal must open Bilibili profile in \(lang)")
+            app.lastOpenedExternalURL = nil
+            actionButtons[0].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.projectHomeURL, "Clicking GitHub pill in About modal must open project repo in \(lang)")
+            app.lastOpenedExternalURL = nil
+            actionButtons[1].performClick(nil)
+            precondition(app.lastOpenedExternalURL == LocalSystemInspector.studioWebsiteURL, "Clicking Studio Website pill in About modal must open yushu.ing in \(lang)")
+            actionButtons[2].performClick(nil)
+            precondition(board.string(forType: .string) == LocalSystemInspector.authorFeedbackEmail, "About email pill must copy hi@yushu.ing in \(lang)")
             click(lang == .zhHans ? "关闭" : (lang == .ja ? "閉じる" : "Close"))
 
             // 5) Star Support modal -> Software Idea / Request modal (jpay38324@yushu.ing): zero truncation, copy email, pre-filled mailto URL & back to Star Support

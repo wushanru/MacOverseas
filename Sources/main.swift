@@ -438,9 +438,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         aboutButton.font = .systemFont(ofSize: 12, weight: .medium)
         aboutButton.toolTip = L(
-            "关于小宇、橘皮阿一与宇数工作室（官网 yushu.ing、社交主页与开源项目）",
-            ja: "小宇・Chuupiayi・Yushu Studio について（公式サイト・SNS・オープンソース作品）",
-            en: "About Xiaoyu, Chuupiayi & Yushu Studio (yushu.ing, social links & open-source projects)"
+            "关于作者小宇与宇数工作室（B 站 / 公众号 / 宇数小店 / 官网 yushu.ing）",
+            ja: "作者・小宇と Yushu Studio について（SNS・Yushu ショップ・公式サイト）",
+            en: "About Xiaoyu & Yushu Studio (social links, Yushu Shop & yushu.ing)"
         )
 
         moreButton = grid.place(
@@ -586,9 +586,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         aboutButton?.updateAppearance(title: L("关于作者", ja: "作者紹介", en: "About"))
         aboutButton?.toolTip = L(
-            "关于小宇、橘皮阿一与宇数工作室（官网 yushu.ing、社交主页与开源项目）",
-            ja: "小宇・Chuupiayi・Yushu Studio について（公式サイト・SNS・オープンソース作品）",
-            en: "About Xiaoyu, Chuupiayi & Yushu Studio (yushu.ing, social links & open-source projects)"
+            "关于作者小宇与宇数工作室（B 站 / 公众号 / 宇数小店 / 官网 yushu.ing）",
+            ja: "作者・小宇と Yushu Studio について（SNS・Yushu ショップ・公式サイト）",
+            en: "About Xiaoyu & Yushu Studio (social links, Yushu Shop & yushu.ing)"
         )
         moreButton?.setAccessibilityLabel(L("更多", ja: "その他", en: "More"))
         moreButton?.toolTip = L("更多", ja: "その他", en: "More")
@@ -4557,99 +4557,123 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard !busyOperation && !updater.isBusyInstalling else { NSSound.beep(); return }
         let modalW: CGFloat = 616
         let modalH: CGFloat = 372
+        let padX: CGFloat = 22
+        let contentW: CGFloat = modalW - padX * 2
         let body = presentPopover(width: modalW, height: modalH)
 
-        // Top App Identity Strip
-        let appIconView = NSImageView()
-        let appImg: NSImage? = {
-            if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-               let loaded = NSImage(contentsOf: iconURL) {
-                return loaded
-            }
-            let cwdIcon = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("AppIcon.icns")
-            if let loaded = NSImage(contentsOf: cwdIcon) {
-                return loaded
-            }
-            if let appIcon = NSApp.applicationIconImage, appIcon.isValid {
-                return appIcon
-            }
-            return NSImage(systemSymbolName: "globe.asia.australia.fill", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 30, weight: .medium))
-        }()
-        appIconView.image = appImg
-        appIconView.imageScaling = .scaleProportionallyUpOrDown
-        body.place(appIconView, 20, 11, 36, 36)
+        // Subtle top-left pink ambient glow matching Touyin official website's About Author card
+        let ambientGlow = AboutAmbientGlowView(frame: NSRect(x: 0, y: 0, width: modalW, height: modalH))
+        body.addSubview(ambientGlow, positioned: .below, relativeTo: body.subviews.first)
 
-        let appName = L("Mac解锁助手", ja: "MacOverseas", en: "MacOverseas")
-        let titleField = body.addText(appName, 64, 10, 180, 21, size: 16.5, weight: .bold, alignment: .left)
-        let titleW = ceil((appName as NSString).size(withAttributes: [.font: titleField.font!]).width)
-        titleField.frame = NSRect(x: 64, y: 10, width: titleW + 4, height: 21)
-
-        let verText = "v\(updater.currentVersion)"
-        let verPill = GlassBadgePill(text: verText, tint: .controlAccentColor, fontSize: 10)
-        let verW = max(48, ceil(verPill.fittingSize.width) + 4)
-        body.place(verPill, 64 + titleW + 9, 11, verW, 19)
-
-        body.addText(
-            L(
-                "原生 macOS 跨区 Apple 生态体检与解锁启动台 · GPL-3.0 免费开源",
-                ja: "macOS ネイティブ海外機能診断＆解除ランチャー · GPL-3.0 無料公開",
-                en: "Native macOS Apple Ecosystem Unlock Launchpad · GPL-3.0 Open Source"
-            ),
-            64, 32, modalW - 106, 16,
-            size: 11, secondary: true, alignment: .left
-        )
-
-        // Left Card: Compact Horizontal Dual Avatars (小宇 & 橘皮阿一) + 4-Column Social Dock + Prominent Official Website Hero Card
-        let leftW: CGFloat = 292
-        let cardH: CGFloat = 205
-        let authorCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
-        body.place(authorCard, 20, 54, leftW, cardH)
-
-        let avatarSide: CGFloat = 36
+        // 1) Top Author Identity Block (Touyin website `.author-top`: single Xiaoyu avatar + Bilibili UP badge + UID + bio + topics)
+        let avatarSide: CGFloat = 66
         let xiaoyuAvatarBtn = AboutAvatarButton(
             image: FeedbackAssetLoader.bundledImage(named: "author-avatar", ext: "jpg"),
             accessibilityLabel: L("小宇主页", ja: "小宇プロフィール", en: "Xiaoyu Profile"),
-            toolTip: L("小宇 · 宇数工作室（点击打开 B 站主页）", ja: "小宇 · Yushu Studio（Bilibili を開く）", en: "Xiaoyu · Yushu Studio (Open Bilibili)")
+            toolTip: L("小宇 · B 站 UP 主 / 独立开发者（点击打开 B 站主页）", ja: "小宇 · Bilibili クリエイター（Bilibili を開く）", en: "Xiaoyu · Bilibili Creator (Open Bilibili)")
         ) { [weak self] in
             self?.openExternalURL(LocalSystemInspector.authorBilibiliURL)
         }
-        authorCard.place(xiaoyuAvatarBtn, 10, 11, avatarSide, avatarSide)
+        body.place(xiaoyuAvatarBtn, padX, 24, avatarSide, avatarSide)
 
-        let chuupiAvatarBtn = AboutAvatarButton(
-            image: FeedbackAssetLoader.bundledImage(named: "chuupi-avatar", ext: "png"),
-            accessibilityLabel: L("橘皮阿一 X 主页", ja: "Chuupiayi X (@sanvalleys)", en: "Chuupiayi X (@sanvalleys)"),
-            toolTip: L("橘皮阿一 · Mac解锁助手维护者（点击打开 X @sanvalleys）", ja: "Chuupiayi · MacOverseas メンテナ（X @sanvalleys を開く）", en: "Chuupiayi · MacOverseas Maintainer (Open X @sanvalleys)")
-        ) { [weak self] in
-            self?.openExternalURL(LocalSystemInspector.chuupiXProfileURL)
+        let idX: CGFloat = padX + avatarSide + 16
+        let topRightSafeW: CGFloat = (modalW - 52) - idX
+        let fullIdentityW: CGFloat = (modalW - padX) - idX
+
+        let appName = L("Mac解锁助手", ja: "MacOverseas", en: "MacOverseas")
+        let kickerText = L(
+            "关于作者  ·  \(appName) v\(updater.currentVersion)",
+            ja: "作者について  ·  \(appName) v\(updater.currentVersion)",
+            en: "About the Author  ·  \(appName) v\(updater.currentVersion)"
+        )
+        body.addText(
+            kickerText,
+            idX, 15, topRightSafeW, 15,
+            size: 10.8, weight: .semibold, secondary: true, alignment: .left
+        )
+
+        let authorName = L("小宇", ja: "小宇", en: "Xiaoyu")
+        let nameField = body.addText(
+            authorName,
+            idX, 32, 160, 25,
+            size: 19, weight: .bold, alignment: .left
+        )
+        let nameW = ceil((authorName as NSString).size(withAttributes: [.font: nameField.font!]).width)
+        nameField.frame = NSRect(x: idX, y: 32, width: nameW + 4, height: 25)
+
+        let biliBadge = AboutBiliBadgeView(
+            text: L("B 站 UP 主", ja: "Bilibili UP主", en: "Bilibili Creator")
+        )
+        let biliSize = biliBadge.fittingSize
+        body.place(biliBadge, idX + nameW + 10, 35, biliSize.width, biliSize.height)
+
+        let roleText = L("独立开发者", ja: "個人開発者", en: "Indie Developer")
+        let metaAttr = NSMutableAttributedString(
+            string: roleText,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ]
+        )
+        metaAttr.append(NSAttributedString(
+            string: "  ·  ",
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 11.5, weight: .regular),
+                .foregroundColor: NSColor.tertiaryLabelColor,
+            ]
+        ))
+        metaAttr.append(NSAttributedString(
+            string: "UID: 82363089",
+            attributes: [
+                .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
+                .foregroundColor: NSColor.tertiaryLabelColor,
+            ]
+        ))
+        let metaField = NSTextField(labelWithAttributedString: metaAttr)
+        metaField.alignment = .left
+        body.place(metaField, idX, 59, fullIdentityW, 15)
+
+        let bioText = L(
+            "一名喜欢捣鼓 AI、黑科技的 UP 主。在做内容也在做产品，希望能对你有帮助。",
+            ja: "AI やテックを探求するクリエイター。動画発信と製品開発を届けています。",
+            en: "Creator & indie dev exploring AI & tech. Making videos and tools that help."
+        )
+        let bioField = body.addText(
+            bioText,
+            idX, 78, fullIdentityW, 18,
+            size: 12, weight: .regular, alignment: .left
+        )
+        bioField.textColor = NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return dark ? NSColor.white.withAlphaComponent(0.88) : NSColor.black.withAlphaComponent(0.82)
         }
-        authorCard.place(chuupiAvatarBtn, 39, 11, avatarSide, avatarSide)
+        let bioNeededH = max(17, ceil(bioField.sizeThatFits(NSSize(width: fullIdentityW, height: 40)).height))
+        bioField.frame = NSRect(x: idX, y: 78, width: fullIdentityW, height: min(34, bioNeededH))
 
-        authorCard.addText(
-            L("小宇 & 橘皮阿一 · 宇数工作室", ja: "小宇 & Chuupiayi · Yushu", en: "Xiaoyu & Chuupiayi · Yushu"),
-            83, 8, leftW - 93, 17,
-            size: 12, weight: .bold, alignment: .left
-        )
-        authorCard.addText(
-            L(
-                "专注软硬件定制研发与全平台媒体运营，提供企业级技术与数字内容服务。",
-                ja: "ソフト・ハード受託開発とメディア運用を手がける技術スタジオ。",
-                en: "Software & hardware R&D, multi-platform media ops & digital solutions."
-            ),
-            83, 26, leftW - 93, 30,
-            size: 10, secondary: true, alignment: .left
-        )
+        let topicsY = min(102, bioField.frame.maxY + 6)
+        let topicLabels = [
+            "# AI",
+            L("# 自媒体", ja: "# クリエイター", en: "# Creator"),
+        ]
+        var topicX = idX
+        for topic in topicLabels {
+            let pill = AboutTopicPillView(text: topic)
+            let pillSize = pill.fittingSize
+            body.place(pill, topicX, topicsY, pillSize.width, pillSize.height)
+            topicX += pillSize.width + 6
+        }
 
-        let sep = NSView()
-        sep.wantsLayer = true
-        sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.55).cgColor
-        authorCard.place(sep, 12, 61, leftW - 24, 0.5)
+        // 2) Full-Width 4-Column Apple Dock Social Bar (Touyin website `.author-dock-grid`)
+        let dockCardY: CGFloat = 132
+        let dockCardH: CGFloat = 88
+        let dockCard = FeedbackCardView(cornerRadius: 15, tone: .subtle)
+        body.place(dockCard, padX, dockCardY, contentW, dockCardH)
 
-        let dockW: CGFloat = 66
-        let dockH: CGFloat = 67
-        let dockGap: CGFloat = 3
-        let dockStartX: CGFloat = 9
-        let dockY: CGFloat = 71
+        let dockPadX: CGFloat = 10
+        let dockGap: CGFloat = 8
+        let dockW: CGFloat = floor((contentW - dockPadX * 2 - dockGap * 3) / 4)
+        let dockH: CGFloat = 76
+        let dockY: CGFloat = 6
         let copiedShort = L("已复制 ✓", ja: "コピー ✓", en: "Copied ✓")
 
         let wechatDock = AboutSocialDockButton(
@@ -4669,7 +4693,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 )
             }
         }
-        authorCard.place(wechatDock, dockStartX, dockY, dockW, dockH)
+        dockCard.place(wechatDock, dockPadX, dockY, dockW, dockH)
 
         let biliDock = AboutSocialDockButton(
             title: L("B 站", ja: "Bilibili", en: "Bilibili"),
@@ -4680,7 +4704,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] _ in
             self?.openExternalURL(LocalSystemInspector.authorBilibiliURL)
         }
-        authorCard.place(biliDock, dockStartX + (dockW + dockGap) * 1, dockY, dockW, dockH)
+        dockCard.place(biliDock, dockPadX + (dockW + dockGap) * 1, dockY, dockW, dockH)
 
         let xDock = AboutSocialDockButton(
             title: "X",
@@ -4692,7 +4716,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] _ in
             self?.openExternalURL(LocalSystemInspector.feedbackXProfileURL)
         }
-        authorCard.place(xDock, dockStartX + (dockW + dockGap) * 2, dockY, dockW, dockH)
+        dockCard.place(xDock, dockPadX + (dockW + dockGap) * 2, dockY, dockW, dockH)
 
         let qqDock = AboutSocialDockButton(
             title: "QQ",
@@ -4712,117 +4736,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 )
             }
         }
-        authorCard.place(qqDock, dockStartX + (dockW + dockGap) * 3, dockY, dockW, dockH)
+        dockCard.place(qqDock, dockPadX + (dockW + dockGap) * 3, dockY, dockW, dockH)
 
-        // Prominent Studio Official Website Hero Banner right in the bottom-left card
-        let officialSiteHero = AboutWebsiteHeroButton(
-            title: L("宇数官网", ja: "Yushu 公式サイト", en: "Official Website"),
-            urlDisplay: "yushu.ing",
-            ctaText: L("访问官网 ↗", ja: "開く ↗", en: "Visit ↗"),
-            logo: FeedbackAssetLoader.bundledImage(named: "icon-studio-yushu", ext: "png"),
-            toolTip: L("打开宇数工作室官网：https://yushu.ing", ja: "Yushu Studio 公式サイトを開く：https://yushu.ing", en: "Open Yushu Studio Official Website: https://yushu.ing")
-        ) { [weak self] in
-            self?.openExternalURL(LocalSystemInspector.studioWebsiteURL)
-        }
-        authorCard.place(officialSiteHero, 10, 151, leftW - 20, 44)
-
-        // Right Card: Project Website (Highlighted), GitHub Homepage, Studio Open-Source Hub, Updates & Email
-        let rightW: CGFloat = 274
-        let linksCard = FeedbackCardView(cornerRadius: 14, tone: .neutral)
-        body.place(linksCard, 322, 54, rightW, cardH)
-
-        linksCard.addText(
-            L("项目主页与更多", ja: "プロジェクト・リンク", en: "Project & Links"),
-            13, 9, rightW - 26, 15,
-            size: 10.5, weight: .semibold, secondary: true, alignment: .left
-        )
-
-        let rowW: CGFloat = rightW - 20
-        let rowH: CGFloat = 31
-        let rowGap: CGFloat = 3
-        var rowY: CGFloat = 28
-
-        let webSiteRow = AboutLinkRowButton(
-            title: L("项目网站", ja: "公式ガイド", en: "Web Guide"),
-            meta: "yushu-ing.github.io ↗",
-            symbol: "globe",
-            symbolTint: .systemBlue,
-            highlighted: true,
-            toolTip: LocalSystemInspector.localizedWebGuideURL
-        ) { [weak self] _ in
-            self?.openExternalURL(LocalSystemInspector.localizedWebGuideURL)
-        }
-        linksCard.place(webSiteRow, 10, rowY, rowW, rowH)
-        rowY += rowH + rowGap
-
-        let repoRow = AboutLinkRowButton(
-            title: L("项目主页", ja: "GitHub", en: "GitHub Repo"),
-            meta: "MacOverseas ↗",
-            symbol: "chevron.left.forwardslash.chevron.right",
-            symbolTint: .labelColor,
-            toolTip: LocalSystemInspector.projectHomeURL
-        ) { [weak self] _ in
-            self?.openExternalURL(LocalSystemInspector.projectHomeURL)
-        }
-        linksCard.place(repoRow, 10, rowY, rowW, rowH)
-        rowY += rowH + rowGap
-
-        let studioOrgRow = AboutLinkRowButton(
-            title: L("全部开源作品", ja: "OSS 一覧", en: "All Projects"),
-            meta: "yushu-ing ↗",
-            symbol: "square.grid.2x2.fill",
-            symbolTint: .systemIndigo,
-            toolTip: LocalSystemInspector.studioOrgURL
-        ) { [weak self] _ in
-            self?.openExternalURL(LocalSystemInspector.studioOrgURL)
-        }
-        linksCard.place(studioOrgRow, 10, rowY, rowW, rowH)
-        rowY += rowH + rowGap
-
-        let updateMeta: String = {
-            if let newVer = updater.headerPillVersion {
-                return L("新版本 v\(newVer)", ja: "新着 v\(newVer)", en: "New v\(newVer)")
-            }
-            return L("v\(updater.currentVersion) · 检查", ja: "v\(updater.currentVersion) · 確認", en: "v\(updater.currentVersion) · Check")
-        }()
-        let updateRow = AboutLinkRowButton(
-            title: L("检查新版本", ja: "更新確認", en: "Updates"),
-            meta: updateMeta,
-            symbol: "arrow.down.circle.fill",
-            symbolTint: .systemGreen,
-            toolTip: L("检查 GitHub Releases 最新版本 (⌘U)", ja: "GitHub Releases の最新版を確認 (⌘U)", en: "Check GitHub Releases for updates (⌘U)")
-        ) { [weak self] _ in
-            guard let self else { return }
-            let shouldCheck: Bool
-            switch self.updater.state {
-            case .available, .readyToInstall, .downloading, .installing: shouldCheck = false
-            default: shouldCheck = true
-            }
-            self.openUpdateModal(triggerCheck: shouldCheck)
-        }
-        linksCard.place(updateRow, 10, rowY, rowW, rowH)
-        rowY += rowH + rowGap
-
-        let emailRow = AboutLinkRowButton(
-            title: L("反馈邮箱", ja: "メール", en: "Email"),
-            meta: LocalSystemInspector.authorFeedbackEmail,
-            symbol: "envelope.fill",
-            symbolTint: .systemOrange,
-            toolTip: L("点击复制联系邮箱：\(LocalSystemInspector.authorFeedbackEmail)", ja: "クリックしてメールアドレスをコピー：\(LocalSystemInspector.authorFeedbackEmail)", en: "Click to copy email: \(LocalSystemInspector.authorFeedbackEmail)")
-        ) { [weak self] row in
-            guard let self else { return }
-            if self.copyToPasteboard(LocalSystemInspector.authorFeedbackEmail) {
-                row.flashMeta(copiedShort)
-                FloatingPasteHUD.shared.show(
-                    message: L("已复制反馈邮箱：\(LocalSystemInspector.authorFeedbackEmail)", ja: "メールアドレスをコピーしました：\(LocalSystemInspector.authorFeedbackEmail)", en: "Copied email: \(LocalSystemInspector.authorFeedbackEmail)"),
-                    symbol: "envelope.badge.fill",
-                    tint: .systemGreen
-                )
-            }
-        }
-        linksCard.place(emailRow, 10, rowY, rowW, rowH)
-
-        // Full-Width Warm Amber Support Banner: Studio's Official Self-Operated Shop (shop.xiaoyu.ing)
+        // 3) Full-Width Warm Amber Support Banner: Studio's Official Self-Operated Shop (shop.xiaoyu.ing)
         let shopBanner = AboutShopBannerButton(
             title: L("宇数小店", ja: "Yushu ショップ", en: "Yushu Shop"),
             tagText: L("工作室自营 · 支持我们", ja: "公式ショップ · 応援", en: "Official Shop · Support Us"),
@@ -4841,24 +4757,116 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] in
             self?.openExternalURL(LocalSystemInspector.studioShopURL)
         }
-        body.place(shopBanner, 20, 267, modalW - 40, 52)
+        body.place(shopBanner, padX, 230, contentW, 54)
 
-        // Bottom Open-Source Credits & Star CTA Strip
-        body.addText(
-            L(
-                "开源致谢：enableMacosAI (SkyBlue997, Apache-2.0) · 配套 MacGPS\n© 2026 宇数工作室 · 济南宇数文化传播有限公司 · GPL-3.0 开源",
-                ja: "OSS謝辞：enableMacosAI (SkyBlue997, Apache-2.0) · 連携 MacGPS\n© 2026 Yushu Studio · Jinan Yushu Cultural Communication Co., Ltd.",
-                en: "Credits: enableMacosAI (SkyBlue997, Apache-2.0) · MacGPS Companion\n© 2026 Yushu Studio · Jinan Yushu Cultural Communication Co., Ltd."
-            ),
-            20, 327, 420, 32,
-            size: 10, secondary: true, alignment: .left
-        )
+        // 4) Hairline Divider + Bottom Action Pill Row (Touyin website `.author-actions`)
+        let actionsSep = NSBox()
+        actionsSep.boxType = .separator
+        body.place(actionsSep, padX, 296, contentW, 1)
 
-        let starBtn = LaunchActionButton(L("给作者点 Star", ja: "Star で応援", en: "Star Repo"), symbol: "star.fill", primary: true) { [weak self] _ in
-            self?.openGitHubStarPage()
+        let actionFont = NSFont.systemFont(ofSize: 11.5, weight: .medium)
+        func measurePillWidth(_ button: LaunchActionButton, candidates: [String]) -> CGFloat {
+            let maxTextW = candidates.reduce(CGFloat(0)) { best, label in
+                max(best, ceil((label as NSString).size(withAttributes: [.font: actionFont]).width))
+            }
+            let iconW = ceil(button.image?.size.width ?? 0)
+            return maxTextW + iconW + 28
         }
-        starBtn.font = .systemFont(ofSize: 12, weight: .semibold)
-        body.place(starBtn, modalW - 144, 328, 124, 30)
+
+        let actionsY: CGFloat = 306
+        let actionsH: CGFloat = 29
+        let actionsGap: CGFloat = 8
+
+        let githubBtn = LaunchActionButton(
+            L("GitHub 主页 ↗", ja: "GitHub ↗", en: "GitHub ↗"),
+            symbol: "chevron.left.forwardslash.chevron.right"
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.projectHomeURL)
+        }
+        githubBtn.font = actionFont
+        githubBtn.toolTip = LocalSystemInspector.projectHomeURL
+        let githubW = measurePillWidth(githubBtn, candidates: [githubBtn.title])
+        body.place(githubBtn, padX, actionsY, githubW, actionsH)
+
+        let websiteBtn = LaunchActionButton(
+            L("宇数官网 ↗", ja: "公式サイト ↗", en: "yushu.ing ↗"),
+            symbol: "globe",
+            symbolTint: .systemBlue
+        ) { [weak self] _ in
+            self?.openExternalURL(LocalSystemInspector.studioWebsiteURL)
+        }
+        websiteBtn.font = actionFont
+        websiteBtn.toolTip = L("打开宇数工作室官网：https://yushu.ing", ja: "Yushu Studio 公式サイトを開く：https://yushu.ing", en: "Open Yushu Studio Official Website: https://yushu.ing")
+        let websiteW = measurePillWidth(websiteBtn, candidates: [websiteBtn.title])
+        body.place(websiteBtn, githubBtn.frame.maxX + actionsGap, actionsY, websiteW, actionsH)
+
+        let emailDefaultTitle = L(
+            "联系邮箱 \(LocalSystemInspector.authorFeedbackEmail)",
+            ja: "メール \(LocalSystemInspector.authorFeedbackEmail)",
+            en: "Email \(LocalSystemInspector.authorFeedbackEmail)"
+        )
+        var emailResetWork: DispatchWorkItem?
+        let emailBtn = LaunchActionButton(
+            emailDefaultTitle,
+            symbol: "envelope.fill",
+            symbolTint: .systemOrange
+        ) { [weak self] sender in
+            guard let self else { return }
+            if self.copyToPasteboard(LocalSystemInspector.authorFeedbackEmail) {
+                emailResetWork?.cancel()
+                sender.title = copiedShort
+                let work = DispatchWorkItem { [weak sender] in
+                    sender?.title = emailDefaultTitle
+                }
+                emailResetWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)
+                FloatingPasteHUD.shared.show(
+                    message: L("已复制联系邮箱：\(LocalSystemInspector.authorFeedbackEmail)", ja: "メールアドレスをコピーしました：\(LocalSystemInspector.authorFeedbackEmail)", en: "Copied email: \(LocalSystemInspector.authorFeedbackEmail)"),
+                    symbol: "envelope.badge.fill",
+                    tint: .systemGreen
+                )
+            }
+        }
+        emailBtn.font = actionFont
+        emailBtn.toolTip = L("点击复制联系邮箱：\(LocalSystemInspector.authorFeedbackEmail)", ja: "クリックしてメールアドレスをコピー：\(LocalSystemInspector.authorFeedbackEmail)", en: "Click to copy email: \(LocalSystemInspector.authorFeedbackEmail)")
+        let emailW = measurePillWidth(emailBtn, candidates: [emailDefaultTitle, copiedShort])
+        body.place(emailBtn, websiteBtn.frame.maxX + actionsGap, actionsY, emailW, actionsH)
+
+        let updateBtnTitle: String = {
+            if let newVer = updater.headerPillVersion {
+                return L("新版本 v\(newVer)", ja: "新着 v\(newVer)", en: "New v\(newVer)")
+            }
+            return L("检查更新", ja: "更新確認", en: "Updates")
+        }()
+        let updateBtn = LaunchActionButton(
+            updateBtnTitle,
+            symbol: "arrow.down.circle.fill",
+            symbolTint: .systemGreen
+        ) { [weak self] _ in
+            guard let self else { return }
+            let shouldCheck: Bool
+            switch self.updater.state {
+            case .available, .readyToInstall, .downloading, .installing: shouldCheck = false
+            default: shouldCheck = true
+            }
+            self.openUpdateModal(triggerCheck: shouldCheck)
+        }
+        updateBtn.font = actionFont
+        updateBtn.toolTip = L("检查 GitHub Releases 最新版本 (⌘U)", ja: "GitHub Releases の最新版を確認 (⌘U)", en: "Check GitHub Releases for updates (⌘U)")
+        let updateW = measurePillWidth(updateBtn, candidates: [updateBtnTitle])
+        body.place(updateBtn, modalW - padX - updateW, actionsY, updateW, actionsH)
+
+        // 5) Compact Single-Line Legal & Open-Source Credits Strip
+        let footerField = body.addText(
+            L(
+                "© 2026 宇数工作室 · 济南宇数文化传播有限公司 · GPL-3.0 开源 · 致谢 enableMacosAI & MacGPS",
+                ja: "© 2026 Yushu Studio · 済南宇数文化伝播有限公司 · GPL-3.0 · 謝辞 enableMacosAI & MacGPS",
+                en: "© 2026 Yushu Studio · GPL-3.0 Open Source · Credits: enableMacosAI & MacGPS"
+            ),
+            padX, 346, contentW, 15,
+            size: 9.8, secondary: true, alignment: .left
+        )
+        footerField.textColor = .tertiaryLabelColor
     }
 
     func showIdeaSubmissionModal(returnToStarContext: StarPromptContext = .manualSupport) {

@@ -2,6 +2,27 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+### 更新内容
+- **重构「关于作者」弹窗为投音官网（`touyin.xiaoyuboi.com/#author`）同款单栏卡片布局，并彻底移除橘皮阿一头像与联系方式（中/日/英三语）**：
+  - 将原双栏布局改为单栏纵向排布（保持 `616×372` 紧凑适配 `700×396` 主窗体）：顶部左上角加入淡粉径向氛围光与 **小宇单圆形头像**（点击直达 B 站主页），右侧依次呈现 `关于作者 · Mac解锁助手 vX.Y.Z`、**`小宇`** + 粉色 **`B 站 UP 主`** 徽章、`独立开发者 · UID: 82363089`、个人简介及 `# AI` / `# 自媒体` 话题标签；
+  - 中部升级为全宽 4 列 Apple Dock 社交栏（公众号 `小宇黑科技` / B 站 / X `@xiaoyuboi` / QQ 一键复制，`36×36` 图标更舒展）并保留下方全宽暖琥珀 **宇数小店（`shop.xiaoyu.ing`）** 支持横幅；
+  - 底部以原生分割线衔接自适应零截断操作胶囊栏（`GitHub 主页 ↗`、`宇数官网 ↗`、`联系邮箱 hi@yushu.ing` 一键复制与右侧 `检查更新`）及单行版权/开源致谢页脚；
+  - 彻底移除橘皮阿一头像资源（`Resources/chuupi-avatar.png`）、X 主页链接（`chuupiXProfileURL`）、顶栏提示词及废弃组件 `AboutWebsiteHeroButton` 与未引用资产 `Resources/icon-studio-yushu.png`（遵循 `L-007`）。
+
+### 修改内容
+- `Sources/LaunchpadViews.swift`：新增 `AboutAmbientGlowView`、`AboutBiliBadgeView`、`AboutTopicPillView`，升级 `AboutSocialDockButton` 全宽大尺寸布局与 `AboutShopBannerButton` 54pt 纵向居中，清理废弃 `AboutWebsiteHeroButton`。
+- `Sources/main.swift`、`Sources/CompanionCore.swift`：重写 `showAbout()` 为投音官网单栏结构，更新顶栏 `aboutButton` 三语悬停提示并移除 `chuupiXProfileURL`。
+- `build.sh`、`Resources/`、`Tests/LaunchpadTests.swift`：删除 `Resources/chuupi-avatar.png` 与 `Resources/icon-studio-yushu.png` 及打包复制项，升级三语「关于作者」单测（校验单头像、零橘皮阿一残留、B 站徽章/话题标签/4 列 Dock/宇数小店/4 枚底栏胶囊零截断与全部点击/复制行为）。
+
+### 原因与踩坑
+- 离线 `@2x` 浅色/深色实机渲染验收中发现：直接对动态系统色调用 `NSColor.labelColor.withAlphaComponent(0.88)` 会在当前线程暗色外观下冻结为静态白字，导致浅色模式下简介文字近乎不可见；同时直接取 `NSColor.separatorColor.cgColor` 也会固化分割线颜色。改为 `NSColor(name:)` 动态外观回调与原生 `NSBox(boxType: .separator)` 后，浅色与深色模式均保持高对比度清晰可读。
+
+### 验证方式
+- 重新执行完整 `bash build.sh /tmp/MacOverseas-verify.app`（28 项 Core/Swift↔JS 单测 + 10 项 QwenBridge 环回 TLS 单测 + Launchpad 全量三语单测 + Universal 2 验签）、`python3 Tools/loop/audit_repo.py --ci`（`ok: true`），并离线渲染中/日/英浅色与深色 `@2x` 实机截图目视复核通过。
+
+---
+
 ## [1.4.4] - 2026-12-25
 ### 更新内容
 - **重构「Apple 智能」前置系统版本对比弹窗为「`macOS 27.3`」vs「`非 27.3 版本`」（中/日/英三语）**：

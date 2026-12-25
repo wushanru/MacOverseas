@@ -546,28 +546,28 @@ private func precondition(
         precondition(app.overlay != nil && findButton("启用免 SIP 千问桥接", inside: app.overlay!.body) == nil, "clicking QwenBridge tile on non-27.3 Mac must show concise 27.3-only notice")
         click("关闭")
 
-        // Clicking Apple Intelligence first opens the 568x364 OS version selector (27.3+ vs <27.3 feature differences)
+        // Clicking Apple Intelligence first opens the 568x364 OS version selector (macOS 27.3 vs. non-27.3 feature differences)
         let chLockedCards = app.state!.appleIntelligenceVersionCards()
-        precondition(chLockedCards.count == 2 && !chLockedCards[0].isCurrentMac && chLockedCards[1].isCurrentMac, "macOS 27.2.1 CH/A must highlight Before 27.3 card as current Mac")
-        precondition(chLockedCards[0].badgeText == "升级可免关 SIP" && chLockedCards[1].badgeText == "当前本机 · macOS 27.2.1", "non-27.3 CH/A version cards must display accurate patch-level badges")
+        precondition(chLockedCards.count == 2 && !chLockedCards[0].isCurrentMac && chLockedCards[1].isCurrentMac, "macOS 27.2.1 CH/A must highlight Non-27.3 card as current Mac")
+        precondition(chLockedCards[0].badgeText == "仅限 27.3（26C62）" && chLockedCards[1].badgeText == "当前本机 · macOS 27.2.1", "non-27.3 CH/A version cards must display accurate 27.3-only and patch-level badges")
 
         tiles[0].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "Apple Intelligence click must open 568x364 OS version selector first")
-        precondition(findButton("选择 27.3 及以上", inside: app.overlay!.body) != nil && findButton("选择 27.3 以下", inside: app.overlay!.body) != nil, "Version selector must expose both 27.3+ and <27.3 CTAs")
-        // Choosing 27.3+ on a <27.3 CH/A Mac explains upgrade path (Software Update) with direct fallback to <27.3 unlock
+        precondition(findButton("选择 macOS 27.3", inside: app.overlay!.body) != nil && findButton("选择非 27.3 版本", inside: app.overlay!.body) != nil, "Version selector must expose both macOS 27.3 and Non-27.3 CTAs")
+        // Choosing macOS 27.3 on a <27.3 CH/A Mac clarifies Software Update now installs 27.3.1+ (bridge blocked) while keeping direct continue & Software Update buttons
         app.lastOpenedExternalURL = nil
-        click("选择 27.3 及以上")
-        precondition(findButton("打开软件更新", inside: app.overlay!.body) != nil && findButton("按 27.3 以下继续", inside: app.overlay!.body) != nil, "Choosing 27.3+ on <27.3 CH/A must offer Software Update + fallback CTA")
+        click("选择 macOS 27.3")
+        precondition(findButton("按非 27.3 继续", inside: app.overlay!.body) != nil && findButton("打开软件更新", inside: app.overlay!.body) != nil, "Choosing macOS 27.3 on <27.3 CH/A must offer direct continue + Software Update")
         click("打开软件更新")
         precondition(app.lastOpenedExternalURL == "x-apple.systempreferences:com.apple.Software-Update-Settings.extension", "Software Update button must open macOS Software Update settings")
-        click("按 27.3 以下继续")
-        precondition(app.overlay != nil && app.overlay!.body.frame.width == 468 && findButton("免 SIP 换大模型", inside: app.overlay!.body) == nil, "Fallback CTA must route directly into pure 2-card <27.3 modal")
+        click("按非 27.3 继续")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 468 && findButton("免 SIP 换大模型", inside: app.overlay!.body) == nil, "Continue CTA must route directly into pure 2-card non-27.3 modal")
         click("关闭")
 
-        // Choosing matching <27.3 version goes straight to the pure 2-card modal & Recovery Mode guide
+        // Choosing matching Non-27.3 version goes straight to the pure 2-card modal & Recovery Mode guide
         tiles[0].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364)
-        click("选择 27.3 以下")
+        click("选择非 27.3 版本")
         let previous = app.overlay!
         precondition(previous.body.frame.width == 468 && findButton("免 SIP 换大模型", inside: previous.body) == nil, "non-27.3 CH/A Apple Intelligence modal must stay pure 2-card without QwenBridge")
         click("软件内直接搞定")
@@ -1380,26 +1380,26 @@ private func precondition(
             precondition(gtw <= gAvail + 1, "路线怎么选？ pill text truncated: \(gtw)px > \(gAvail)px")
         }
 
-        // First Apple Intelligence click on uncommitted 27.3 CH/A opens the 568x364 OS version selector highlighting 27.3+,
-        // and selecting 27.3+ flows cleanly into the 544x326 two-route guide modal; dismissing without choosing a route must NOT mark it seen.
+        // First Apple Intelligence click on uncommitted exact 27.3 CH/A opens the 568x364 OS version selector highlighting macOS 27.3,
+        // and selecting macOS 27.3 flows cleanly into the 544x326 two-route guide modal; dismissing without choosing a route must NOT mark it seen.
         let qwenVersionCards = app.state!.appleIntelligenceVersionCards()
-        precondition(qwenVersionCards.count == 2 && qwenVersionCards[0].isCurrentMac && !qwenVersionCards[1].isCurrentMac, "27.3+ CH/A Mac must highlight 27.3+ card as current Mac")
-        precondition(qwenVersionCards[0].badgeText == "当前本机 · macOS 27.3+", "27.3+ Qwen-track card must show consistent 27.3+ current-Mac badge")
+        precondition(qwenVersionCards.count == 2 && qwenVersionCards[0].isCurrentMac && !qwenVersionCards[1].isCurrentMac, "exact 27.3 CH/A Mac must highlight macOS 27.3 card as current Mac")
+        precondition(qwenVersionCards[0].badgeText == "当前本机 · macOS 27.3", "exact 27.3 Qwen-track card must show consistent macOS 27.3 current-Mac badge")
 
         tiles[0].performClick(nil)
-        precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "First Apple Intelligence click on 27.3+ CH/A must open 568x364 OS version selector first")
-        // Choosing <27.3 on a 27.3+ CH/A Mac shows a clear mismatch notice with both 27.3+ continuation & direct overseas unlock
-        click("选择 27.3 以下")
-        precondition(findButton("按 27.3+ 继续", inside: app.overlay!.body) != nil && findButton("仍走海外版解锁", inside: app.overlay!.body) != nil, "Choosing <27.3 on 27.3+ CH/A must offer 27.3+ continuation and direct overseas escape")
-        click("按 27.3+ 继续")
-        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Continuing 27.3+ on uncommitted CH/A must open 544x326 two-route guide modal")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364, "First Apple Intelligence click on 27.3 CH/A must open 568x364 OS version selector first")
+        // Choosing Non-27.3 on an exact 27.3 CH/A Mac shows a clear mismatch notice with both 27.3 continuation & direct overseas unlock
+        click("选择非 27.3 版本")
+        precondition(findButton("按 27.3 继续", inside: app.overlay!.body) != nil && findButton("仍走海外版解锁", inside: app.overlay!.body) != nil, "Choosing Non-27.3 on 27.3 CH/A must offer 27.3 continuation and direct overseas escape")
+        click("按 27.3 继续")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Continuing 27.3 on uncommitted CH/A must open 544x326 two-route guide modal")
         click("关闭")
 
-        // Verify clicking 27.3+ directly from version selector also opens 544x326 two-route guide when not yet chosen
+        // Verify clicking macOS 27.3 directly from version selector also opens 544x326 two-route guide when not yet chosen
         tiles[0].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 568 && app.overlay!.body.frame.height == 364)
-        click("选择 27.3 及以上")
-        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Selecting 27.3+ on uncommitted 27.3 CH/A must transition to 544x326 two-route guide modal")
+        click("选择 macOS 27.3")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Selecting macOS 27.3 on uncommitted 27.3 CH/A must transition to 544x326 two-route guide modal")
         click("关闭")
         tiles[2].performClick(nil)
         precondition(app.overlay != nil && app.overlay!.body.frame.width == 544 && app.overlay!.body.frame.height == 326, "Dismissing route guide without picking must keep showing the guide on next AI tile click")
@@ -1469,9 +1469,9 @@ private func precondition(
             eligibility: qwenCHLocked.eligibility
         )
         let cards2731 = LaunchpadState(snapshot: snap2731Pending, manualConfirmed: []).appleIntelligenceVersionCards()
-        precondition(cards2731[0].isCurrentMac && cards2731[0].badgeText == "当前本机 · macOS 27.3.1" && cards2731[0].bullets[1].isCaution, "27.3.1 CH/A version card must show patch version 27.3.1 and mark Zero-SIP bridge as restricted")
-        precondition(cards2731[0].subtitle.contains("半关 SIP") && cards2731[0].bullets[2].text.contains("半关 SIP"), "27.3.1 CH/A version card must explicitly highlight half-SIP overseas unlock solution")
-        precondition(cards2731[0].bullets[1].text.contains("关 SIP 也无效"), "27.3.1 CH/A version card must clarify disabling SIP alone won't fix bridge")
+        precondition(!cards2731[0].isCurrentMac && cards2731[1].isCurrentMac && cards2731[1].badgeText == "当前本机 · macOS 27.3.1" && cards2731[1].bullets[1].isCaution, "27.3.1 CH/A version selector must highlight Non-27.3 card with patch version 27.3.1 and mark bridge as blocked")
+        precondition(cards2731[1].subtitle.contains("半关 SIP") && cards2731[1].bullets[2].text.contains("半关 SIP"), "27.3.1 CH/A Non-27.3 card must explicitly highlight half-SIP overseas unlock solution")
+        precondition(cards2731[1].bullets[1].text.contains("关 SIP 也无效"), "27.3.1 CH/A Non-27.3 card must clarify disabling SIP alone won't fix bridge")
         AppLanguageManager.withLanguage(.en) {
             precondition(LaunchTileStatus.bridgeOSOnly.label == "27.3 Only", "English bridgeOSOnly tile label must be exact '27.3 Only' without stale '+'")
         }
@@ -1489,15 +1489,21 @@ private func precondition(
         let state2731HalfSIPReady = LaunchpadState(snapshot: snap2731HalfSIPReady, manualConfirmed: [])
         precondition(state2731HalfSIPReady.nextAction(for: state2731HalfSIPReady.remainingSteps(for: .appleIntelligence).first!).summary.contains("半关 SIP 已放行"), "27.3.1 ai.step1 with kextSigningDisabled must acknowledge half-SIP ready")
         precondition(state2731HalfSIPReady.nextAction(for: state2731HalfSIPReady.remainingSteps(for: .chatgptExtension).first!).summary.contains("半关 SIP 已放行"), "27.3.1 gpt.step0 with kextSigningDisabled must acknowledge half-SIP ready")
-        for (testSnap, is273) in [(qwenCHLocked, true), (snap2731Pending, true), (chLockedSIP, false), (overseasPending273, true), (overseasPendingPre273, false)] {
+        // Clicking matching Non-27.3 card on 27.3.1 CH/A jumps straight to the 468pt overseas choice modal
+        app.apply(snapshot: snap2731Pending, confirmed: ["gpt.step2"])
+        app.showAppleIntelligenceVersionModal()
+        click("选择非 27.3 版本")
+        precondition(app.overlay != nil && app.overlay!.body.frame.width == 468, "Selecting Non-27.3 on 27.3.1 CH/A must route directly to 468pt overseas unlock modal")
+        click("关闭")
+        for (testSnap, isExact273) in [(qwenCHLocked, true), (snap2731Pending, false), (chLockedSIP, false), (overseasPending273, true), (overseasPendingPre273, false)] {
             app.apply(snapshot: testSnap, confirmed: ["gpt.step2"])
-            for (lang, btn273, btnPre273, closeTitle) in [
-                (AppLanguage.zhHans, "选择 27.3 及以上", "选择 27.3 以下", "关闭"),
-                (AppLanguage.ja, "27.3 以降を選択", "27.3 未満を選択", "閉じる"),
-                (AppLanguage.en, "Choose 27.3+", "Choose < 27.3", "Close"),
+            for (lang, btn273, btnOther, closeTitle) in [
+                (AppLanguage.zhHans, "选择 macOS 27.3", "选择非 27.3 版本", "关闭"),
+                (AppLanguage.ja, "macOS 27.3 を選択", "27.3 以外を選択", "閉じる"),
+                (AppLanguage.en, "Choose macOS 27.3", "Choose Non-27.3", "Close"),
             ] {
                 AppLanguageManager.withLanguage(lang) {
-                    verifyVersionModalLayout(lang: lang, expect273Plus: is273, btn273: btn273, btnPre273: btnPre273, closeTitle: closeTitle)
+                    verifyVersionModalLayout(lang: lang, expect273Plus: isExact273, btn273: btn273, btnPre273: btnOther, closeTitle: closeTitle)
                 }
             }
         }

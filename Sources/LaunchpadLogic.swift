@@ -102,8 +102,8 @@ struct ScenarioLaunchTarget: Equatable {
 }
 
 enum AppleIntelligenceOSBand: Equatable {
-    case macOS273OrLater
-    case beforeMacOS273
+    case macOS273Exact
+    case otherVersions
 }
 
 struct AppleIntelligenceVersionBullet: Equatable {
@@ -201,8 +201,14 @@ struct LaunchpadState {
             && !snapshot.hasRegionSpoofKext
     }
 
+    /// True only on exact macOS 27.3 (26C62) where Zero-SIP QwenBridge is supported;
+    /// false on both pre-27.3 (15.1–27.2) and macOS 27.3.1+ (where Anvil enforces System Root TLS).
+    var isExactMacOS273Band: Bool {
+        snapshot.isOnQwenTrackOS && !snapshot.isQwenBridgeBlockedByOS
+    }
+
     /// True whenever Apple Silicon hardware, macOS >= 15.1, and internal boot disk allow Apple Intelligence,
-    /// so the pre-entry macOS 27.3+ vs. <27.3 version selector & feature comparison applies.
+    /// so the pre-entry macOS 27.3 vs. non-27.3 version selector & feature comparison applies.
     var supportsAppleIntelligenceVersionGuide: Bool {
         snapshot.isAppleSilicon
             && snapshot.supportsAppleIntelligenceOS
@@ -223,7 +229,7 @@ struct LaunchpadState {
             return base
         }
         if snapshot.isOnQwenTrackOS {
-            return "macOS 27.3+"
+            return "macOS 27.3"
         }
         return base
     }
@@ -232,122 +238,114 @@ struct LaunchpadState {
         let os = detectedOSDisplayLabel
         let region = snapshot.regionClass.shortBadge
         return L(
-            "已识别本机：\(os)（\(region)），27.3 及以上与以下功能不同：",
-            ja: "検出環境：\(os)（\(region)）。27.3 以降と未満で機能が異なります：",
-            en: "Detected \(os) (\(region)). Features differ before and from macOS 27.3:"
+            "已识别本机：\(os)（\(region)），macOS 27.3 与非 27.3 方案不同：",
+            ja: "検出環境：\(os)（\(region)）。macOS 27.3 と他バージョンで方式が異なります：",
+            en: "Detected \(os) (\(region)). macOS 27.3 and other versions differ:"
         )
     }
 
-    /// Builds the side-by-side macOS 27.3+ vs. <27.3 feature-difference cards for the Apple Intelligence entry modal.
+    /// Builds the side-by-side macOS 27.3 (26C62) vs. non-27.3 (15.1–27.2 & 27.3.1+) feature-difference cards.
     func appleIntelligenceVersionCards() -> [AppleIntelligenceVersionCard] {
-        let is273Plus = snapshot.isOnQwenTrackOS
+        let isExact273 = isExactMacOS273Band
         let isBridgeBlocked = snapshot.isQwenBridgeBlockedByOS
         let os = detectedOSDisplayLabel
         let isChina = snapshot.regionClass.isChinaMainland
         let isOverseas = !isChina && snapshot.regionClass != .unknown
 
-        let badge273Plus: String
-        if is273Plus {
-            badge273Plus = L("当前本机 · \(os)", ja: "本機 · \(os)", en: "This Mac · \(os)")
-        } else if isChina {
-            badge273Plus = L("升级可免关 SIP", ja: "更新で SIP 不要", en: "Upgrade · No SIP")
-        } else {
-            badge273Plus = L("新版特性 · 27.3+", ja: "新版機能 · 27.3+", en: "macOS 27.3+ Track")
-        }
+        let badge273: String = isExact273
+            ? L("当前本机 · \(os)", ja: "本機 · \(os)", en: "This Mac · \(os)")
+            : L("仅限 27.3（26C62）", ja: "27.3（26C62）限定", en: "macOS 27.3 Only")
 
-        let subtitle273Plus: String
-        if isOverseas {
-            subtitle273Plus = L("海外轨直通 · 免关 SIP", ja: "海外枠をそのまま利用 · SIP不要", en: "Overseas track · No SIP needed")
-        } else if isBridgeBlocked {
-            subtitle273Plus = L("27.3.1+ 推荐半关 SIP 解锁海外版", ja: "27.3.1+ は半 SIP で海外版解除", en: "27.3.1+: Half-SIP Global Unlock")
-        } else {
-            subtitle273Plus = L("双路线可选：免 SIP 桥接 / 海外版", ja: "2ルート選択可：SIP不要橋 / 海外版", en: "2 routes: Zero-SIP Bridge / Global")
-        }
+        let subtitle273: String = isOverseas
+            ? L("海外轨直通 · 免关 SIP", ja: "海外枠をそのまま利用 · SIP不要", en: "Overseas track · No SIP needed")
+            : L("双路线：免 SIP 桥接 / 半关 SIP 海外", ja: "2ルート：SIP不要橋 / 半SIP海外", en: "2 routes: Zero-SIP Bridge / Half-SIP")
 
-        let secondBullet273Plus: AppleIntelligenceVersionBullet = isBridgeBlocked
-            ? AppleIntelligenceVersionBullet(
-                text: L("✕ 桥接仅限 27.3（27.3.1+ 关 SIP 也无效）", ja: "✕ 橋は 27.3 限定（27.3.1+ SIP 無効も不可）", en: "✕ Bridge is 27.3 only (SIP off won't fix 27.3.1+)"),
-                isCaution: true
-            )
-            : AppleIntelligenceVersionBullet(
-                text: L("✓ 27.3 可免 SIP 换任意模型（27.3.1+ 已受限）", ja: "✓ 27.3 で SIP 不要モデル切替可（27.3.1+ 制限）", en: "✓ Zero-SIP Any AI on 27.3 (blocked 27.3.1+)"),
-                isCaution: false
-            )
-
-        let thirdBullet273Plus: String
-        if isChina && isBridgeBlocked {
-            thirdBullet273Plus = L("✓ 27.3.1+ 改走半关 SIP 解海外版 + ChatGPT", ja: "✓ 27.3.1+ は半 SIP で海外版＋ChatGPT 解除", en: "✓ 27.3.1+: Half-SIP kext for Global AI + ChatGPT")
-        } else if isChina {
-            thirdBullet273Plus = L("✓ 也可半关 SIP 解锁海外版 + 原生 ChatGPT", ja: "✓ 半 SIP（kext）で海外フル版＋ChatGPT も可", en: "✓ Or half-SIP kext for Global AI + ChatGPT")
+        let thirdBullet273: String
+        if isChina {
+            thirdBullet273 = L("✓ 也可半关 SIP 解锁海外版 + 原生 ChatGPT", ja: "✓ 半 SIP（kext）で海外フル版＋ChatGPT も可", en: "✓ Or half-SIP kext for Global AI + ChatGPT")
         } else if isOverseas {
-            thirdBullet273Plus = L("✓ 外版免关 SIP 直接启用海外版 + 原生 ChatGPT", ja: "✓ 海外版は SIP 不要で純正 ChatGPT まで利用可", en: "✓ Overseas Macs use Global AI + ChatGPT (no SIP)")
+            thirdBullet273 = L("✓ 外版免关 SIP 直接启用海外版 + 原生 ChatGPT", ja: "✓ 海外版は SIP 不要で純正 ChatGPT まで利用可", en: "✓ Overseas Macs use Global AI + ChatGPT (no SIP)")
         } else {
-            thirdBullet273Plus = L("✓ 也可解锁海外版 + 原生 ChatGPT（外版免关 SIP）", ja: "✓ 海外版＋純正ChatGPT解除も可（海外機SIP不要）", en: "✓ Global AI + ChatGPT supported (no SIP overseas)")
+            thirdBullet273 = L("✓ 也可解锁海外版 + 原生 ChatGPT（外版免关 SIP）", ja: "✓ 海外版＋純正ChatGPT解除も可（海外機SIP不要）", en: "✓ Global AI + ChatGPT supported (no SIP overseas)")
         }
 
-        let card273Plus = AppleIntelligenceVersionCard(
-            band: .macOS273OrLater,
-            isCurrentMac: is273Plus,
-            badgeText: badge273Plus,
-            title: L("macOS 27.3 及以上", ja: "macOS 27.3 以降", en: "macOS 27.3 or Later"),
-            subtitle: subtitle273Plus,
+        let card273 = AppleIntelligenceVersionCard(
+            band: .macOS273Exact,
+            isCurrentMac: isExact273,
+            badgeText: badge273,
+            title: "macOS 27.3",
+            subtitle: subtitle273,
             bullets: [
                 AppleIntelligenceVersionBullet(
                     text: L("✓ 国行原生自带 Apple 智能，免关 SIP 可用", ja: "✓ 中国版は Apple Intelligence 標準対応（SIP不要）", en: "✓ China Macs include native AI (Qwen, no SIP)"),
                     isCaution: false
                 ),
-                secondBullet273Plus,
                 AppleIntelligenceVersionBullet(
-                    text: thirdBullet273Plus,
+                    text: L("✓ 唯一支持免 SIP 换任意模型（27.3 专有）", ja: "✓ SIP 不要の任意モデル切替に対応（27.3 限定）", en: "✓ Only version supporting Zero-SIP Any AI"),
+                    isCaution: false
+                ),
+                AppleIntelligenceVersionBullet(
+                    text: thirdBullet273,
                     isCaution: false
                 ),
             ],
-            buttonTitle: L("选择 27.3 及以上", ja: "27.3 以降を選択", en: "Choose 27.3+")
+            buttonTitle: L("选择 macOS 27.3", ja: "macOS 27.3 を選択", en: "Choose macOS 27.3")
         )
 
-        let badgeBefore273 = !is273Plus
+        let badgeOther: String = !isExact273
             ? L("当前本机 · \(os)", ja: "本機 · \(os)", en: "This Mac · \(os)")
-            : L("旧版系统 · 15.1–27.2", ja: "旧バージョン · 15.1–27.2", en: "Older · 15.1–27.2")
+            : L("15.1–27.2 及 27.3.1+", ja: "15.1–27.2・27.3.1+", en: "15.1–27.2 & 27.3.1+")
 
-        let thirdBulletBefore273: AppleIntelligenceVersionBullet
+        let subtitleOther: String
+        if isBridgeBlocked && isChina {
+            subtitleOther = L("27.3.1+ 推荐半关 SIP 解锁海外版", ja: "27.3.1+ は半 SIP で海外版解除", en: "27.3.1+: Half-SIP Global Unlock")
+        } else {
+            subtitleOther = L("15.1–27.2 及 27.3.1+ · 海外版路线", ja: "15.1–27.2・27.3.1+ · 海外版", en: "15.1–27.2 & 27.3.1+ · Global Route")
+        }
+
+        let secondBulletOther = AppleIntelligenceVersionBullet(
+            text: isBridgeBlocked
+                ? L("✕ 27.3.1+ 桥接已失效（关 SIP 也无效）", ja: "✕ 27.3.1+ は橋不可（SIP 無効でも不可）", en: "✕ Bridge blocked on 27.3.1+ (even SIP off)")
+                : L("✕ 不支持免 SIP 换模型（27.3.1+ 亦失效）", ja: "✕ SIP 不要モデル切替不可（27.3.1+ も不可）", en: "✕ No Zero-SIP Any AI (blocked on 27.3.1+)"),
+            isCaution: true
+        )
+
+        let thirdBulletOther: AppleIntelligenceVersionBullet
         if isChina {
-            thirdBulletBefore273 = AppleIntelligenceVersionBullet(
-                text: L("△ 国行需恢复模式放行 kext，暂不可开 iOS App", ja: "△ 中国版はリカバリでkext許可（iOSアプリ停止）", en: "△ CH/A needs Recovery kext (pauses iOS apps)"),
+            thirdBulletOther = AppleIntelligenceVersionBullet(
+                text: L("△ 国行需半关 SIP 放行 kext，暂不可开 iOS App", ja: "△ 中国版は半 SIP（kext 許可・iOS アプリ停止）", en: "△ CH/A uses half-SIP kext (pauses iOS apps)"),
                 isCaution: true
             )
         } else if isOverseas {
-            thirdBulletBefore273 = AppleIntelligenceVersionBullet(
+            thirdBulletOther = AppleIntelligenceVersionBullet(
                 text: L("✓ 外版免关 SIP 解锁海外版，照常开 iOS App", ja: "✓ 海外版は SIP 不要で解除・iOSアプリも維持", en: "✓ Overseas Macs need no SIP; keeps iOS apps"),
                 isCaution: false
             )
         } else {
-            thirdBulletBefore273 = AppleIntelligenceVersionBullet(
-                text: L("△ 国行需恢复模式放行 kext，外版免关 SIP", ja: "△ 中国版は要リカバリ・海外版は SIP 不要", en: "△ CH/A needs Recovery kext (overseas: no SIP)"),
+            thirdBulletOther = AppleIntelligenceVersionBullet(
+                text: L("△ 国行需半关 SIP 放行 kext，外版免关 SIP", ja: "△ 中国版は半 SIP（要リカバリ）・海外版不要", en: "△ CH/A uses half-SIP kext (overseas: no SIP)"),
                 isCaution: true
             )
         }
 
-        let cardBefore273 = AppleIntelligenceVersionCard(
-            band: .beforeMacOS273,
-            isCurrentMac: !is273Plus,
-            badgeText: badgeBefore273,
-            title: L("macOS 27.3 以下", ja: "macOS 27.3 未満", en: "Before macOS 27.3"),
-            subtitle: L("仅海外版路线（15.1+，中文 15.4+）", ja: "海外版のみ（15.1+・日本語 15.4+）", en: "Global route only (15.1+, CN/JA 15.4+)"),
+        let cardOther = AppleIntelligenceVersionCard(
+            band: .otherVersions,
+            isCurrentMac: !isExact273,
+            badgeText: badgeOther,
+            title: L("非 27.3 版本", ja: "27.3 以外のバージョン", en: "Other Versions (Non-27.3)"),
+            subtitle: subtitleOther,
             bullets: [
                 AppleIntelligenceVersionBullet(
                     text: L("✓ 可解锁海外版 Apple 智能 + 原生 ChatGPT", ja: "✓ 海外版 Apple Intelligence・純正ChatGPTを解除", en: "✓ Unlocks Global Apple Intelligence & ChatGPT"),
                     isCaution: false
                 ),
-                AppleIntelligenceVersionBullet(
-                    text: L("✕ 无国行千问入口，不支持免 SIP 换大模型", ja: "✕ Qwen枠なし・SIP不要モデル切替には非対応", en: "✕ No Qwen track; Zero-SIP Any AI unavailable"),
-                    isCaution: true
-                ),
-                thirdBulletBefore273,
+                secondBulletOther,
+                thirdBulletOther,
             ],
-            buttonTitle: L("选择 27.3 以下", ja: "27.3 未満を選択", en: "Choose < 27.3")
+            buttonTitle: L("选择非 27.3 版本", ja: "27.3 以外を選択", en: "Choose Non-27.3")
         )
 
-        return [card273Plus, cardBefore273]
+        return [card273, cardOther]
     }
 
     func status(forTile tile: LaunchpadTileID) -> LaunchTileStatus {

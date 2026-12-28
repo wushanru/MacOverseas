@@ -30,7 +30,7 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
-  <img src="https://img.shields.io/badge/Version-v1.4.7-EA580C?style=flat-square" alt="Version v1.4.7" />
+  <img src="https://img.shields.io/badge/Version-v1.4.8-EA580C?style=flat-square" alt="Version v1.4.8" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -42,7 +42,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.7/MacOverseas-1.4.7-macOS-Universal.dmg"><img src="assets/btn-download-ja.png" alt="最新リリース v1.4.7 をダウンロード (Universal 2 DMG)" width="368" /></a>
+  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.8/MacOverseas-1.4.8-macOS-Universal.dmg"><img src="assets/btn-download-ja.png" alt="最新リリース v1.4.8 をダウンロード (Universal 2 DMG)" width="368" /></a>
 </p>
 
 [📦 全リリース / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web ガイド](https://yushu-ing.github.io/MacOverseas/) · [✨ 8 つの対応シナリオ](#対応する-8-つの海外機能シナリオ) · [🚀 使い方](#使い方) · [🛡 権限とプライバシー](#権限の範囲リスクおよびプライバシー開示) · [💬 フィードバック](#フィードバックお問い合わせ)
@@ -108,7 +108,7 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
 
 ## 使い方
 
-1. 上部の青いボタンから最新版の `MacOverseas-1.4.7-macOS-Universal.dmg` をダウンロード（または **[Releases](https://github.com/yushu-ing/MacOverseas/releases)** から `.zip` と SHA-256 チェックサムを取得）し、**`Mac解锁助手.app`** を「アプリケーション」へドラッグします。
+1. 上部の青いボタンから最新版の `MacOverseas-1.4.8-macOS-Universal.dmg` をダウンロード（または **[Releases](https://github.com/yushu-ing/MacOverseas/releases)** から `.zip` と SHA-256 チェックサムを取得）し、**`Mac解锁助手.app`** を「アプリケーション」へドラッグします。
 2. 上部の Gatekeeper 案内に従って起動すると、**パスワード不要で自動的に読み取り専用診断を実行**し、端末の地域コード（中国本土版 `CH/A` / 偽装済み / 海外版）、OS 要件、ネットワーク清浄度、8 機能の準備状況を一目で表示します。
 3. **言語切り替え（日本語 / English / 简体中文）**：macOS のシステム言語へ自動追従します（非中国語・非日本語環境では English を既定表示）。右上の **「その他 (`…`)」→「表示言語 / 语言」**（またはメニューバー **「操作」→「表示言語 / 语言」**）から再起動不要で即座に切り替えたり「システムに従う」へ戻したりできます。
 4. **Apple News / 海外版マップ / Spotlight & 天気のみを有効化**：**SIP 無効化不要**。該当タイルをクリックしてワンクリック海外位置設定を実行するだけです。
@@ -160,6 +160,8 @@ Apple News や海外版マップのために誤って SIP を無効化したり�
   **シリアル番号は一切変更しません**。すべてソフトウェア層の設定で **「安全な復元（`⌘0`）」** から元に戻せるため、ハードウェア保証への影響はありません。Apple News・海外版マップ・Spotlight/天気・プライベートリレー・TV+・Siri で任意モデルなど **SIP 不要な機能は iOS/iPadOS アプリにも影響しません**。中国本土版 `CH/A` で Apple Intelligence を解除する場合のみ `csrutil enable --without kext`＋低セキュリティが必要となり、有効中は Mac 上で iOS/iPadOS アプリが起動不可になります（いつでもアンインストール後にリカバリモードで完全セキュリティ＋`csrutil enable` へ戻せます）。
 - **海外ロケーション適用で他アプリやタイムゾーンに影響しますか？**  
   本アプリは `locationd` のシミュレーション座標と `countryd` の国コードのみを変更し、**タイムゾーン自体は書き換えません**。ただし **システム設定 → 一般 → 日付と時刻 → 現在の位置情報を使って時間帯を自動的に設定** がオンの場合は模擬座標に追従して米国時間へ切り替わることがあるため、オフにして手動固定することをおすすめします。CoreLocation を参照するアプリ（天気の現在地・Web 位置情報など）のみ模擬位置が反映され、不要時は **「安全な復元（`⌘0`）」** でいつでも戻せます。
+- **地域コード解除（`RegionSpoof`）をアンインストールして再起動したのに、まだ `LL/A` のまま表示される場合は？**  
+  Apple Silicon（M シリーズ）Mac では承認済みのサードパーティ製 kext が Preboot の **Auxiliary Kernel Collection（AuxKC）** にプリリンクされます。`/Library/Extensions/RegionSpoof.kext` を削除しただけでは AuxKC から即時除外されず、再起動後も古い AuxKC から自動ロードされる場合があります。完全に元の `CH/A` へ戻すには次のいずれかを実行してください：① **デスクトップで再構築**：ターミナルで `sudo kmutil clear-staging && sudo kmutil rebuild` を実行し、承認後に再起動；② **最高セキュリティへ完全復元（推奨）**：リカバリモードの「起動セキュリティユーティリティ」で「完全なセキュリティ」へ戻し、リカバリのターミナルで `csrutil enable`（必要に応じて `kmutil trigger-panic-medic --volume-root "/Volumes/Macintosh HD"`）を実行して再起動。
 - **macOS アップデートでリセットされますか？自動アップデートを切るべきですか？**  
   セキュリティアップデートを長期的に無効化する必要はありません。SIP 不要 Qwen ブリッジが `macOS 27.3 (26C62)` 限定（`27.3.1+` では SIP 無効化でも不可・中国本土版は内蔵の**半 SIP `csrutil enable --without kext` ＋ `RegionSpoof`** 海外ルートへ移行）である点を除き、他 7 機能は通常のマイナー更新では多くの場合そのまま維持されます。大型 OS 更新や Beta 更新の前には **「安全な復元（`⌘0`）」** で位置・国コードを戻し、更新後に再適用／再更新すると安全です。
 
@@ -216,7 +218,7 @@ bash Tools/package.sh         # Universal 2 DMG・ZIP および SHA-256 チェ�
 リリース配布物の整合性は以下のコマンドで検証できます：
 
 ```sh
-shasum -a 256 MacOverseas-1.4.7-macOS-Universal.dmg
+shasum -a 256 MacOverseas-1.4.8-macOS-Universal.dmg
 ```
 
 </details>

@@ -30,7 +30,7 @@ Diagnose &amp; unlock **Apple Intelligence** · **ChatGPT Extension** · **Any A
 <p>
   <img src="https://img.shields.io/badge/macOS-13%2B-111827?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+" />
   <img src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-2563EB?style=flat-square" alt="Universal 2" />
-  <img src="https://img.shields.io/badge/Version-v1.4.7-EA580C?style=flat-square" alt="Version v1.4.7" />
+  <img src="https://img.shields.io/badge/Version-v1.4.8-EA580C?style=flat-square" alt="Version v1.4.8" />
   <img src="https://img.shields.io/badge/License-GPL--3.0%20%2F%20Apache--2.0-16A34A?style=flat-square" alt="License GPL-3.0 / Apache-2.0" />
 </p>
 
@@ -42,7 +42,7 @@ Diagnose &amp; unlock **Apple Intelligence** · **ChatGPT Extension** · **Any A
 </p>
 
 <p>
-  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.7/MacOverseas-1.4.7-macOS-Universal.dmg"><img src="assets/btn-download-en.png" alt="Download Latest Release v1.4.7 (Universal 2 DMG)" width="368" /></a>
+  <a href="https://github.com/yushu-ing/MacOverseas/releases/download/v1.4.8/MacOverseas-1.4.8-macOS-Universal.dmg"><img src="assets/btn-download-en.png" alt="Download Latest Release v1.4.8 (Universal 2 DMG)" width="368" /></a>
 </p>
 
 [📦 All Releases / ZIP](https://github.com/yushu-ing/MacOverseas/releases) · [🌐 Web Guide](https://yushu-ing.github.io/MacOverseas/) · [🌍 Who Is It For?](#who-is-macoverseas-for) · [✨ 8 Scenarios](#8-launchpad-scenarios--one-click-restore) · [🚀 Quick Start](#quick-start) · [🛡 Permissions & Privacy](#permissions-risks-and-privacy) · [💬 Feedback](#feedback-and-community)
@@ -120,7 +120,7 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
 
 ## Quick Start
 
-1. Download the latest `MacOverseas-1.4.7-macOS-Universal.dmg` using the button above (or grab the `.zip` + SHA-256 checksums on **[Releases](https://github.com/yushu-ing/MacOverseas/releases)**) and drag the app into `Applications`.
+1. Download the latest `MacOverseas-1.4.8-macOS-Universal.dmg` using the button above (or grab the `.zip` + SHA-256 checksums on **[Releases](https://github.com/yushu-ing/MacOverseas/releases)**) and drag the app into `Applications`.
 2. Approve first launch using the Gatekeeper steps above. MacOverseas immediately runs a **password-free, read-only check** showing your hardware region (`CH/A` / spoofed / overseas), macOS compatibility, 6-axis network purity, and status of all 8 tiles.
 3. **Switching Languages:** MacOverseas automatically follows your macOS language (defaulting to **English** for all non-Chinese/Japanese locales). Open **`…` → Language** (or **Actions → Language** in the menu bar) anytime to hot-switch between **English / 简体中文 / 日本語** or return to **Follow System** without restarting.
 4. **Unlocking Apple News / Global Maps / Spotlight & Weather (Zero SIP):** Just click the tile and follow the one-click region/location prompt — no SIP changes, no kexts, and your macOS UI stays in your language.
@@ -174,6 +174,8 @@ Stop disabling SIP just to open Apple News or Global Maps, and stop breaking Sir
   **Never touches your serial number.** Everything is pure software configuration and reversible via **`Restore` (`⌘0`)**, with zero impact on hardware warranty. All SIP-free features (Apple News, Global Maps, Spotlight & Weather, Private Relay, TV+, Any AI for Siri) have **zero impact on running iPhone/iPad apps on Mac**. Only `CH/A` Apple Intelligence unlock uses `csrutil enable --without kext` + Reduced Security (which pauses iOS/iPadOS apps while enabled; uninstall via `Restore` and switch back to Full Security + `csrutil enable` anytime).
 - **Will locking overseas location affect my timezone or other apps?**  
   MacOverseas writes simulated `locationd` coordinates and locks `countryd`, and **does not directly change your timezone**. However, if **System Settings → General → Date & Time → Set time zone automatically using your current location** is on, macOS may follow the simulated location — turn that toggle off to keep your local timezone fixed. Only CoreLocation-based apps read the simulated location; revert anytime via **`Restore` (`⌘0`)**.
+- **Why does my Mac still show `LL/A` after uninstalling `RegionSpoof` and rebooting?**  
+  On Apple Silicon Macs, approved third-party kexts are prelinked into the **Auxiliary Kernel Collection (AuxKC)** on the Preboot volume. Deleting `/Library/Extensions/RegionSpoof.kext` does not immediately strip the extension from AuxKC, so macOS can still auto-load `com.local.RegionSpoof` from the cached AuxKC on reboot. To fully revert to factory `CH/A`, use either official method: (1) **Desktop AuxKC rebuild:** run `sudo kmutil clear-staging && sudo kmutil rebuild` in Terminal, confirm/authorize the rebuild, and restart; or (2) **Full factory security (recommended):** boot into Recovery Mode → Startup Security Utility → switch back to **Full Security**, run `csrutil enable` in Recovery Terminal (and optionally `kmutil trigger-panic-medic --volume-root "/Volumes/Macintosh HD"` to purge all third-party kext approvals), then restart.
 - **Will macOS updates break it? Should I disable automatic updates?**  
   No need to disable security updates long-term. Aside from Zero-SIP Qwen Bridge being limited to `macOS 27.3 (26C62)` (blocked on `27.3.1+` even with SIP off — `CH/A` Macs on `27.3.1+` should use the built-in **half-SIP `csrutil enable --without kext` + `RegionSpoof`** overseas route for Global Apple Intelligence & native ChatGPT), the other 7 features usually stay intact across minor updates. Before a major macOS or Beta upgrade, click **`Restore` (`⌘0`)** to cleanly revert location/`countryd` (and kext if installed), then re-apply after updating.
 - **Why does Siri show the glowing border animation, or why do Apple Intelligence models stall at 13%?**  
@@ -232,7 +234,7 @@ After building, copy `dist/Mac解锁助手.app` into `/Applications` to run the 
 To verify a downloaded Release artifact:
 
 ```sh
-shasum -a 256 MacOverseas-1.4.7-macOS-Universal.dmg
+shasum -a 256 MacOverseas-1.4.8-macOS-Universal.dmg
 ```
 
 </details>

@@ -38,8 +38,8 @@
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-christmas.svg#dark" />
-    <img src="assets/holiday-christmas.svg" alt="圣诞快乐 · Merry Christmas 2026 · 祝你和你的 Mac 假期愉快" width="520" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-newyear-2027.svg#dark" />
+    <img src="assets/holiday-newyear-2027.svg" alt="新年快乐 · Happy New Year 2027 · 祝你和你的 Mac 万事顺意" width="520" />
   </picture>
 </p>
 

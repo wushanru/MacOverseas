@@ -38,8 +38,8 @@
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-christmas-ja.svg#dark" />
-    <img src="assets/holiday-christmas-ja.svg" alt="メリークリスマス · Merry Christmas 2026 · 素敵なホリデーを" width="520" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-newyear-2027-ja.svg#dark" />
+    <img src="assets/holiday-newyear-2027-ja.svg" alt="謹賀新年 · Happy New Year 2027 · 素敵な一年になりますように" width="520" />
   </picture>
 </p>
 

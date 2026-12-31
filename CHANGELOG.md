@@ -2,6 +2,23 @@
 
 All notable changes to **Mac解锁助手（MacOverseas）** are documented in this file.
 
+## [Unreleased]
+### 更新内容
+- **将 GitHub 项目主页与三语下载按钮的圣诞限定装饰与文案全面切换为 2027 新年主题**：
+  - 移除圣诞祝福横幅（`assets/holiday-christmas{,-ja,-en}.svg`），新增深浅色自适应 2027 新年祝福胶囊（`assets/holiday-newyear-2027{,-ja,-en}.svg`，金红烟花与微光星芒点缀），并同步更新中/日/英三语 README 顶部引用与 `alt` 文案；
+  - 将中/日/英三语 `@3x`（`1140×228`）液态玻璃「下载最新版本」按钮（`assets/btn-download{,-ja,-en}.png`）与生成器（`Tools/make-download-btn.swift`）从圣诞帽/冬青红果/积雪雪花升级为 **红金 `2027` 珐琅角标 + 右上角金红烟花绽放 + 顶缘彩屑微光 + 玻璃内缘暗纹烟花**（继续保留 `--classic` 一键切回无装饰日常版）。
+
+### 修改内容
+- `assets/holiday-newyear-2027.svg`、`assets/holiday-newyear-2027-ja.svg`、`assets/holiday-newyear-2027-en.svg`（新增），删除 `assets/holiday-christmas{,-ja,-en}.svg`。
+- `README.md`、`README.ja.md`、`README.en.md`：切换顶部节日祝福 `<picture>` 指向 2027 新年 SVG 与三语祝福 `alt` 文案。
+- `Tools/make-download-btn.swift`、`assets/btn-download.png`、`assets/btn-download-ja.png`、`assets/btn-download-en.png`：重构节日矢量绘制辅助函数为 2027 新年主题并重渲三语 `@3x`（`1140×228`）透明 PNG 下载按钮（版本保持 `v1.4.8 · Universal 2`）。
+
+### 原因与踩坑
+- 临近 2027 新年，圣诞主题主页横幅与按钮需及时下线替换，并更换为新文件名（`holiday-newyear-2027*.svg`）避免 GitHub Camo/CDN 缓存旧图；同时将右上角烟花半径与角标高度预留安全边距，防止顶缘 `@3x` 裁切或与最宽日文按钮文字/版本胶囊重叠。
+
+### 验证方式
+- 全仓正则检索确认零圣诞装饰/文案残留（历史 `CHANGELOG.md` 除外）；校验三语按钮精确尺寸均为 `1140×228` RGBA 透明通道且顶/左/右边缘零裁切；在 GitHub 浅色（`#ffffff`）与深色（`#0d1117`）背景下双模渲染三语横幅与按钮目视复核通过；运行 `node --check docs/*.js`、`python3 -m py_compile Tools/sync-rules.py Tools/loop/*.py` 与 `python3 Tools/loop/audit_repo.py --ci`（`ok: true`）全绿。
+
 ## [1.4.8] - 2026-12-28
 ### 更新内容
 - **修复国行 Apple Silicon 卸载 `RegionSpoof` 重启后因 AuxKC 残留仍显示「外版 `LL/A`」的检测误判与卸载引导（Refs #37，PR #44）**：

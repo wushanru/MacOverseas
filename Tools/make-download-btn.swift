@@ -1,7 +1,7 @@
 #!/usr/bin/env swift
 // Generates @3x (1140x228) Liquid Glass download CTA PNGs for zh-Hans / ja / en READMEs,
 // automatically reading CFBundleShortVersionString from Info.plist unless overridden on argv[1].
-// Pass `--classic` to render the standard Liquid Glass button without Christmas holiday accents.
+// Pass `--classic` to render the standard Liquid Glass button without 2027 New Year accents.
 
 import AppKit
 import CoreGraphics
@@ -29,7 +29,7 @@ func readInfoPlistVersion() -> String {
 }
 
 let rawArgs = Array(CommandLine.arguments.dropFirst())
-let christmasTheme = !rawArgs.contains("--classic")
+let newYearTheme = !rawArgs.contains("--classic")
 let positionalArgs = rawArgs.filter { !$0.hasPrefix("--") }
 let version = positionalArgs.first ?? readInfoPlistVersion()
 let badgeText = "v\(version) · Universal 2"
@@ -40,38 +40,7 @@ let specs: [ButtonSpec] = [
     ButtonSpec(filename: "btn-download-en.png", label: "Download Latest", fontSize: 17.5),
 ]
 
-// MARK: - Holiday Vector Drawing Helpers (CoreGraphics bottom-left origin)
-
-func drawSnowflake(in cg: CGContext, center: CGPoint, radius: CGFloat, alpha: CGFloat, lineWidth: CGFloat = 0.95) {
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    cg.saveGState()
-    cg.translateBy(x: center.x, y: center.y)
-    cg.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, alpha])!)
-    cg.setLineWidth(lineWidth)
-    cg.setLineCap(.round)
-    for i in 0..<6 {
-        let angle = CGFloat(i) * (.pi / 3.0) + .pi / 6.0
-        let dx = cos(angle)
-        let dy = sin(angle)
-        cg.move(to: .zero)
-        cg.addLine(to: CGPoint(x: dx * radius, y: dy * radius))
-        // Delicate side crystal branches at 62% of arm length
-        let bDist = radius * 0.62
-        let bLen = radius * 0.34
-        let bx = dx * bDist
-        let by = dy * bDist
-        for sign in [-1.0, 1.0] as [CGFloat] {
-            let ba = angle + sign * (.pi / 4.0)
-            cg.move(to: CGPoint(x: bx, y: by))
-            cg.addLine(to: CGPoint(x: bx + cos(ba) * bLen, y: by + sin(ba) * bLen))
-        }
-    }
-    cg.strokePath()
-    // Tiny center ice jewel dot
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, min(1.0, alpha * 1.25)])!)
-    cg.fillEllipse(in: CGRect(x: -lineWidth * 0.9, y: -lineWidth * 0.9, width: lineWidth * 1.8, height: lineWidth * 1.8))
-    cg.restoreGState()
-}
+// MARK: - 2027 New Year Vector Drawing Helpers (CoreGraphics bottom-left origin)
 
 func drawSparkleStar(in cg: CGContext, center: CGPoint, radius: CGFloat, color: [CGFloat]) {
     let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -91,360 +60,234 @@ func drawSparkleStar(in cg: CGContext, center: CGPoint, radius: CGFloat, color: 
     cg.restoreGState()
 }
 
-func drawSnowCap(in cg: CGContext, xStart: CGFloat, xEnd: CGFloat, topY: CGFloat, height: CGFloat, dipMid: CGFloat) {
+func drawGlassFirework(in cg: CGContext, center: CGPoint, radius: CGFloat, alpha: CGFloat) {
     let colorSpace = CGColorSpaceCreateDeviceRGB()
-    let w = xEnd - xStart
-    let p = CGMutablePath()
-    // Smooth organic snow pillow sitting gently across the top glass edge
-    p.move(to: CGPoint(x: xStart, y: topY - 0.8))
-    p.addCurve(
-        to: CGPoint(x: xStart + w * 0.34, y: topY + height),
-        control1: CGPoint(x: xStart + w * 0.07, y: topY + height * 0.85),
-        control2: CGPoint(x: xStart + w * 0.20, y: topY + height * 1.06)
-    )
-    p.addCurve(
-        to: CGPoint(x: xStart + w * 0.68, y: topY + height * 0.92),
-        control1: CGPoint(x: xStart + w * 0.46, y: topY + height * 0.88),
-        control2: CGPoint(x: xStart + w * 0.57, y: topY + height * 1.08)
-    )
-    p.addCurve(
-        to: CGPoint(x: xEnd, y: topY - 0.8),
-        control1: CGPoint(x: xStart + w * 0.84, y: topY + height * 0.72),
-        control2: CGPoint(x: xStart + w * 0.95, y: topY + height * 0.28)
-    )
-    // Gentle icy icicle-soft scalloped underside hugging the glass bevel
-    p.addCurve(
-        to: CGPoint(x: xStart + w * 0.56, y: topY - dipMid),
-        control1: CGPoint(x: xStart + w * 0.84, y: topY - dipMid * 1.25),
-        control2: CGPoint(x: xStart + w * 0.70, y: topY - dipMid * 0.45)
-    )
-    p.addCurve(
-        to: CGPoint(x: xStart, y: topY - 0.8),
-        control1: CGPoint(x: xStart + w * 0.36, y: topY - dipMid * 1.35),
-        control2: CGPoint(x: xStart + w * 0.16, y: topY - dipMid * 0.40)
-    )
-    p.closeSubpath()
-
     cg.saveGState()
-    cg.setShadow(
-        offset: CGSize(width: 0, height: -1.4),
-        blur: 2.8,
-        color: CGColor(colorSpace: colorSpace, components: [0.02, 0.24, 0.56, 0.28])!
-    )
-    cg.addPath(p)
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.99, 0.995, 1.0, 0.98])!)
-    cg.fillPath()
-    cg.restoreGState()
+    cg.translateBy(x: center.x, y: center.y)
+    cg.setLineCap(.round)
+    let rayCount = 8
+    for i in 0..<rayCount {
+        let angle = CGFloat(i) * (.pi * 2.0 / CGFloat(rayCount)) + .pi / 8.0
+        let isPrimary = (i % 2 == 0)
+        let r0 = radius * 0.28
+        let r1 = radius * (isPrimary ? 1.0 : 0.72)
+        let dx = cos(angle)
+        let dy = sin(angle)
+        let strokeComps: [CGFloat] = isPrimary ? [1.0, 0.96, 0.78, alpha] : [1.0, 1.0, 1.0, alpha * 0.85]
+        cg.setStrokeColor(CGColor(colorSpace: colorSpace, components: strokeComps)!)
+        cg.setLineWidth(isPrimary ? 0.95 : 0.75)
+        cg.move(to: CGPoint(x: dx * r0, y: dy * r0))
+        cg.addLine(to: CGPoint(x: dx * r1, y: dy * r1))
+        cg.strokePath()
 
-    // Subtle cool-ice lower gradient + crisp light-mode rim on the snow pillow
-    cg.saveGState()
-    cg.addPath(p)
-    cg.clip()
-    let snowColors = [
-        CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.95, 0.98, 1.0, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.85, 0.93, 1.0, 0.95])!,
-    ] as CFArray
-    if let grad = CGGradient(colorsSpace: colorSpace, colors: snowColors, locations: [0.0, 0.62, 1.0]) {
-        cg.drawLinearGradient(
-            grad,
-            start: CGPoint(x: (xStart + xEnd) / 2, y: topY + height),
-            end: CGPoint(x: (xStart + xEnd) / 2, y: topY - dipMid - 1),
-            options: []
-        )
+        let dotR: CGFloat = isPrimary ? 1.05 : 0.80
+        let tipX = dx * (r1 + dotR + 0.9)
+        let tipY = dy * (r1 + dotR + 0.9)
+        cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 0.95, 0.74, min(1.0, alpha * 1.15)])!)
+        cg.fillEllipse(in: CGRect(x: tipX - dotR, y: tipY - dotR, width: dotR * 2, height: dotR * 2))
     }
-    cg.restoreGState()
-
-    cg.saveGState()
-    cg.addPath(p)
-    cg.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.68, 0.84, 0.99, 0.58])!)
-    cg.setLineWidth(0.65)
-    cg.strokePath()
+    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 0.98, 0.86, min(1.0, alpha * 1.25)])!)
+    cg.fillEllipse(in: CGRect(x: -1.1, y: -1.1, width: 2.2, height: 2.2))
     cg.restoreGState()
 }
 
-func drawSantaHat(in cg: CGContext, cornerX: CGFloat, cornerTopY: CGFloat) {
-    // Perched jauntily on the top-left rounded corner of the Liquid Glass button.
-    // Fits comfortably inside canvas x: [3, 44], y: [49, 75].
+func drawConfettiPetal(in cg: CGContext, center: CGPoint, width: CGFloat, height: CGFloat, angle: CGFloat, color: [CGFloat]) {
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    cg.saveGState()
+    cg.translateBy(x: center.x, y: center.y)
+    cg.rotate(by: angle)
+    let rect = CGRect(x: -width / 2.0, y: -height / 2.0, width: width, height: height)
+    let path = CGPath(roundedRect: rect, cornerWidth: height / 2.0, cornerHeight: height / 2.0, transform: nil)
+    cg.addPath(path)
+    cg.setFillColor(CGColor(colorSpace: colorSpace, components: color)!)
+    cg.fillPath()
+    cg.restoreGState()
+}
+
+func drawNewYearBadge2027(in cg: CGContext, center: CGPoint) {
+    // Sculptural glossy ruby-crimson & champagne-gold "2027" enamel pin
+    // tilted playfully on the top-left corner of the Liquid Glass button.
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let pillW: CGFloat = 43.0
+    let pillH: CGFloat = 17.6
+    let pillRect = CGRect(x: -pillW / 2.0, y: -pillH / 2.0, width: pillW, height: pillH)
+    let pillPath = CGPath(roundedRect: pillRect, cornerWidth: pillH / 2.0, cornerHeight: pillH / 2.0, transform: nil)
+
+    cg.saveGState()
+    cg.translateBy(x: center.x, y: center.y)
+    cg.rotate(by: 0.125) // jaunty +7.2° upward-right tilt on CoreGraphics bottom-left coords (lifts right edge slightly)
+
+    // 1. Soft grounded drop shadow
+    cg.saveGState()
+    cg.setShadow(
+        offset: CGSize(width: 0.4, height: -2.0),
+        blur: 3.6,
+        color: CGColor(colorSpace: colorSpace, components: [0.16, 0.04, 0.08, 0.36])!
+    )
+    cg.addPath(pillPath)
+    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.88, 0.13, 0.23, 1.0])!)
+    cg.fillPath()
+    cg.restoreGState()
+
+    // 2. Rich Apple-glossy festive crimson gradient fill
+    cg.saveGState()
+    cg.addPath(pillPath)
+    cg.clip()
+    let crimsonColors = [
+        CGColor(colorSpace: colorSpace, components: [0.99, 0.28, 0.35, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.88, 0.11, 0.22, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.66, 0.05, 0.15, 1.0])!,
+    ] as CFArray
+    if let grad = CGGradient(colorsSpace: colorSpace, colors: crimsonColors, locations: [0.0, 0.52, 1.0]) {
+        cg.drawLinearGradient(
+            grad,
+            start: CGPoint(x: 0, y: pillRect.maxY),
+            end: CGPoint(x: 0, y: pillRect.minY),
+            options: []
+        )
+    }
+
+    // Upper liquid-glass specular gloss arc
+    let glossRect = CGRect(x: pillRect.minX + 2.0, y: 0.6, width: pillRect.width - 4.0, height: pillH * 0.46)
+    let glossPath = CGPath(roundedRect: glossRect, cornerWidth: glossRect.height / 2.0, cornerHeight: glossRect.height / 2.0, transform: nil)
+    cg.addPath(glossPath)
+    cg.clip()
+    let glossColors = [
+        CGColor(colorSpace: colorSpace, components: [1.0, 0.94, 0.88, 0.42])!,
+        CGColor(colorSpace: colorSpace, components: [1.0, 0.94, 0.88, 0.0])!,
+    ] as CFArray
+    if let gGrad = CGGradient(colorsSpace: colorSpace, colors: glossColors, locations: [0.0, 1.0]) {
+        cg.drawLinearGradient(
+            gGrad,
+            start: CGPoint(x: 0, y: glossRect.maxY),
+            end: CGPoint(x: 0, y: glossRect.minY),
+            options: []
+        )
+    }
+    cg.restoreGState()
+
+    // 3. Champagne-gold metallic outer rim (pops cleanly in both GitHub light & dark modes)
+    cg.saveGState()
+    cg.addPath(pillPath)
+    cg.setLineWidth(1.45)
+    cg.replacePathWithStrokedPath()
+    cg.clip()
+    let goldRimColors = [
+        CGColor(colorSpace: colorSpace, components: [1.00, 0.95, 0.72, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.96, 0.76, 0.24, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.82, 0.56, 0.09, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.99, 0.88, 0.50, 1.0])!,
+    ] as CFArray
+    if let rGrad = CGGradient(colorsSpace: colorSpace, colors: goldRimColors, locations: [0.0, 0.36, 0.74, 1.0]) {
+        cg.drawLinearGradient(
+            rGrad,
+            start: CGPoint(x: pillRect.minX, y: pillRect.maxY),
+            end: CGPoint(x: pillRect.maxX, y: pillRect.minY),
+            options: []
+        )
+    }
+    cg.restoreGState()
+
+    // 4. Crisp bold "2027" champagne-white lettering
+    let numFont = NSFont.monospacedDigitSystemFont(ofSize: 10.6, weight: .heavy)
+    let numShadow = NSShadow()
+    numShadow.shadowColor = NSColor(calibratedRed: 0.36, green: 0.02, blue: 0.07, alpha: 0.45)
+    numShadow.shadowOffset = NSSize(width: 0, height: -0.6)
+    numShadow.shadowBlurRadius = 1.0
+    let numAttrs: [NSAttributedString.Key: Any] = [
+        .font: numFont,
+        .foregroundColor: NSColor(calibratedRed: 1.0, green: 0.97, blue: 0.84, alpha: 1.0),
+        .shadow: numShadow,
+        .kern: CGFloat(0.45),
+    ]
+    let numStr = NSAttributedString(string: "2027", attributes: numAttrs)
+    let numSize = numStr.size()
+    numStr.draw(at: NSPoint(x: -numSize.width / 2.0 + 0.15, y: -numSize.height / 2.0 + 0.4))
+
+    cg.restoreGState()
+}
+
+func drawFireworkAccent(in cg: CGContext, center: CGPoint) {
+    // Festive 3D-shaded champagne-gold & ruby-crimson starburst firework perched on top-right corner.
     let colorSpace = CGColorSpaceCreateDeviceRGB()
 
-    // 1. Crimson curved hat body tilting gracefully to the left
-    let hatBody = CGMutablePath()
-    hatBody.move(to: CGPoint(x: cornerX + 2.0, y: cornerTopY - 2.5))
-    hatBody.addCurve(
-        to: CGPoint(x: cornerX + 16.5, y: cornerTopY + 11.2),
-        control1: CGPoint(x: cornerX + 3.5, y: cornerTopY + 6.5),
-        control2: CGPoint(x: cornerX + 9.5, y: cornerTopY + 12.2)
-    )
-    hatBody.addCurve(
-        to: CGPoint(x: cornerX + 29.5, y: cornerTopY + 0.5),
-        control1: CGPoint(x: cornerX + 22.8, y: cornerTopY + 10.2),
-        control2: CGPoint(x: cornerX + 27.5, y: cornerTopY + 5.5)
-    )
-    hatBody.addLine(to: CGPoint(x: cornerX + 2.0, y: cornerTopY - 2.5))
-    hatBody.closeSubpath()
-
-    // Drooping tail on far left leading down to the white pom-pom
-    let hatTail = CGMutablePath()
-    hatTail.move(to: CGPoint(x: cornerX + 14.5, y: cornerTopY + 11.0))
-    hatTail.addCurve(
-        to: CGPoint(x: cornerX - 5.2, y: cornerTopY - 1.5),
-        control1: CGPoint(x: cornerX + 3.5, y: cornerTopY + 11.5),
-        control2: CGPoint(x: cornerX - 4.8, y: cornerTopY + 5.8)
-    )
-    hatTail.addCurve(
-        to: CGPoint(x: cornerX + 3.8, y: cornerTopY - 0.8),
-        control1: CGPoint(x: cornerX - 2.5, y: cornerTopY - 3.6),
-        control2: CGPoint(x: cornerX + 1.2, y: cornerTopY - 2.5)
-    )
-    hatTail.addCurve(
-        to: CGPoint(x: cornerX + 14.5, y: cornerTopY + 11.0),
-        control1: CGPoint(x: cornerX + 5.2, y: cornerTopY + 4.8),
-        control2: CGPoint(x: cornerX + 9.2, y: cornerTopY + 8.6)
-    )
-    hatTail.closeSubpath()
-
-    // Soft shadow for hat volume
+    // 1. Radiant starburst rays (alternating burnished gold & glossy crimson)
     cg.saveGState()
+    cg.translateBy(x: center.x, y: center.y)
     cg.setShadow(
-        offset: CGSize(width: 0.5, height: -2.0),
-        blur: 3.5,
-        color: CGColor(colorSpace: colorSpace, components: [0.06, 0.08, 0.18, 0.34])!
+        offset: CGSize(width: 0, height: -1.2),
+        blur: 2.4,
+        color: CGColor(colorSpace: colorSpace, components: [0.22, 0.08, 0.02, 0.34])!
     )
-    cg.addPath(hatTail)
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.78, 0.09, 0.18, 1.0])!)
-    cg.fillPath()
-    cg.addPath(hatBody)
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.90, 0.13, 0.23, 1.0])!)
-    cg.fillPath()
-    cg.restoreGState()
-
-    // Rich crimson gradient on hat tail (slightly deeper fold tone)
-    cg.saveGState()
-    cg.addPath(hatTail)
-    cg.clip()
-    let tailColors = [
-        CGColor(colorSpace: colorSpace, components: [0.92, 0.16, 0.26, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.68, 0.06, 0.14, 1.0])!,
-    ] as CFArray
-    if let g = CGGradient(colorsSpace: colorSpace, colors: tailColors, locations: [0.0, 1.0]) {
-        cg.drawLinearGradient(
-            g,
-            start: CGPoint(x: cornerX + 12, y: cornerTopY + 11),
-            end: CGPoint(x: cornerX - 5, y: cornerTopY - 2),
-            options: []
-        )
-    }
-    cg.restoreGState()
-
-    // Rich Apple-glossy ruby crimson gradient on main hat dome
-    cg.saveGState()
-    cg.addPath(hatBody)
-    cg.clip()
-    let domeColors = [
-        CGColor(colorSpace: colorSpace, components: [0.98, 0.25, 0.33, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.87, 0.10, 0.20, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.67, 0.05, 0.13, 1.0])!,
-    ] as CFArray
-    if let g = CGGradient(colorsSpace: colorSpace, colors: domeColors, locations: [0.0, 0.52, 1.0]) {
-        cg.drawLinearGradient(
-            g,
-            start: CGPoint(x: cornerX + 15, y: cornerTopY + 11.5),
-            end: CGPoint(x: cornerX + 22, y: cornerTopY - 2.0),
-            options: []
-        )
-    }
-    // Soft specular highlight along upper curve of hat
-    cg.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1.0, 0.85, 0.88, 0.36])!)
-    cg.setLineWidth(1.6)
     cg.setLineCap(.round)
-    cg.move(to: CGPoint(x: cornerX + 11.0, y: cornerTopY + 8.6))
-    cg.addQuadCurve(to: CGPoint(x: cornerX + 23.0, y: cornerTopY + 5.8), control: CGPoint(x: cornerX + 17.5, y: cornerTopY + 9.8))
-    cg.strokePath()
-    cg.restoreGState()
 
-    // 2. Fluffy white fur cuff hugging the rounded top-left button corner
-    let cuffPuffs: [(CGFloat, CGFloat, CGFloat)] = [
-        (cornerX + 1.5, cornerTopY - 4.4, 3.6),
-        (cornerX + 6.2, cornerTopY - 2.4, 3.9),
-        (cornerX + 11.4, cornerTopY - 0.9, 4.0),
-        (cornerX + 16.8, cornerTopY + 0.2, 4.0),
-        (cornerX + 22.4, cornerTopY + 0.7, 3.9),
-        (cornerX + 27.6, cornerTopY + 0.6, 3.6),
-        (cornerX + 31.6, cornerTopY - 0.1, 3.0),
+    let rays: [(CGFloat, CGFloat, CGFloat, Bool)] = [
+        // (angleRad, innerR, outerR, isGold)
+        (0.20, 2.8, 9.8, true),
+        (0.72, 2.6, 7.6, false),
+        (1.24, 2.8, 10.0, true),
+        (1.76, 2.6, 7.8, false),
+        (2.28, 2.8, 10.0, true),
+        (2.80, 2.6, 7.6, false),
+        (3.32, 2.8, 9.4, true),
+        (3.84, 2.6, 7.2, false),
+        (4.36, 2.8, 8.8, true),
+        (4.88, 2.6, 7.4, false),
+        (5.40, 2.8, 9.5, true),
+        (5.92, 2.6, 7.6, false),
     ]
-    cg.saveGState()
-    cg.setShadow(
-        offset: CGSize(width: 0, height: -1.4),
-        blur: 2.8,
-        color: CGColor(colorSpace: colorSpace, components: [0.04, 0.18, 0.44, 0.30])!
-    )
-    let cuffPath = CGMutablePath()
-    for (cx, cy, r) in cuffPuffs {
-        cuffPath.addEllipse(in: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
+
+    for (angle, r0, r1, isGold) in rays {
+        let dx = cos(angle)
+        let dy = sin(angle)
+        let rayStrokeComps: [CGFloat] = isGold ? [0.95, 0.72, 0.14, 1.0] : [0.91, 0.16, 0.28, 1.0]
+        cg.setStrokeColor(CGColor(colorSpace: colorSpace, components: rayStrokeComps)!)
+        cg.setLineWidth(isGold ? 1.8 : 1.5)
+        cg.move(to: CGPoint(x: dx * r0, y: dy * r0))
+        cg.addLine(to: CGPoint(x: dx * r1, y: dy * r1))
+        cg.strokePath()
+
+        // Glossy spark bead at ray tip
+        let tipDist = r1 + (isGold ? 2.0 : 1.75)
+        let dotR: CGFloat = isGold ? 1.4 : 1.2
+        let tx = dx * tipDist
+        let ty = dy * tipDist
+        let tipFillComps: [CGFloat] = isGold ? [0.99, 0.84, 0.26, 1.0] : [0.95, 0.22, 0.34, 1.0]
+        cg.setFillColor(CGColor(colorSpace: colorSpace, components: tipFillComps)!)
+        cg.fillEllipse(in: CGRect(x: tx - dotR, y: ty - dotR, width: dotR * 2, height: dotR * 2))
     }
-    cg.addPath(cuffPath)
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.99, 0.995, 1.0, 1.0])!)
-    cg.fillPath()
+
+    // 2. Sculptural gleaming golden core jewel
+    let coreR: CGFloat = 3.5
+    let coreRect = CGRect(x: -coreR, y: -coreR, width: coreR * 2, height: coreR * 2)
+    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.97, 0.76, 0.16, 1.0])!)
+    cg.fillEllipse(in: coreRect)
     cg.restoreGState()
 
-    // Soft cool shading on bottom edge of fur cuff for plush volume
     cg.saveGState()
-    cg.addPath(cuffPath)
+    cg.translateBy(x: center.x, y: center.y)
+    cg.addEllipse(in: coreRect)
     cg.clip()
-    let furColors = [
-        CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.95, 0.97, 1.0, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.84, 0.89, 0.96, 1.0])!,
+    let coreColors = [
+        CGColor(colorSpace: colorSpace, components: [1.00, 0.98, 0.84, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.98, 0.78, 0.18, 1.0])!,
+        CGColor(colorSpace: colorSpace, components: [0.80, 0.50, 0.05, 1.0])!,
     ] as CFArray
-    if let g = CGGradient(colorsSpace: colorSpace, colors: furColors, locations: [0.0, 0.58, 1.0]) {
-        cg.drawLinearGradient(
-            g,
-            start: CGPoint(x: cornerX + 16, y: cornerTopY + 5.0),
-            end: CGPoint(x: cornerX + 16, y: cornerTopY - 8.5),
-            options: []
-        )
-    }
-    cg.restoreGState()
-
-    // 3. Cute fluffy pom-pom at the dangling left tip
-    let pomCenter = CGPoint(x: cornerX - 5.2, y: cornerTopY - 3.6)
-    let pomR: CGFloat = 3.9
-    let pomRect = CGRect(x: pomCenter.x - pomR, y: pomCenter.y - pomR, width: pomR * 2, height: pomR * 2)
-    cg.saveGState()
-    cg.setShadow(
-        offset: CGSize(width: 0, height: -1.4),
-        blur: 2.6,
-        color: CGColor(colorSpace: colorSpace, components: [0.05, 0.14, 0.34, 0.30])!
-    )
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, 1.0])!)
-    cg.fillEllipse(in: pomRect)
-    cg.restoreGState()
-
-    cg.saveGState()
-    cg.addEllipse(in: pomRect)
-    cg.clip()
-    let pomColors = [
-        CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.85, 0.90, 0.97, 1.0])!,
-    ] as CFArray
-    if let g = CGGradient(colorsSpace: colorSpace, colors: pomColors, locations: [0.0, 1.0]) {
+    if let g = CGGradient(colorsSpace: colorSpace, colors: coreColors, locations: [0.0, 0.52, 1.0]) {
         cg.drawRadialGradient(
             g,
-            startCenter: CGPoint(x: pomCenter.x - 1.2, y: pomCenter.y + 1.3),
-            startRadius: 0.4,
-            endCenter: pomCenter,
-            endRadius: pomR * 1.15,
+            startCenter: CGPoint(x: -1.1, y: 1.2),
+            startRadius: 0.2,
+            endCenter: .zero,
+            endRadius: coreR * 1.15,
             options: [.drawsAfterEndLocation]
         )
     }
     cg.restoreGState()
-}
 
-func drawHollyLeaf(in cg: CGContext, origin: CGPoint, angle: CGFloat, length: CGFloat, width: CGFloat) {
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    cg.saveGState()
-    cg.translateBy(x: origin.x, y: origin.y)
-    cg.rotate(by: angle)
-
-    // Scalloped holly leaf silhouette extending from (0,0) to (length,0)
-    let leaf = CGMutablePath()
-    leaf.move(to: .zero)
-    leaf.addQuadCurve(to: CGPoint(x: length * 0.38, y: width * 0.92), control: CGPoint(x: length * 0.16, y: width * 0.25))
-    leaf.addQuadCurve(to: CGPoint(x: length * 0.72, y: width * 0.72), control: CGPoint(x: length * 0.56, y: width * 0.36))
-    leaf.addQuadCurve(to: CGPoint(x: length, y: 0), control: CGPoint(x: length * 0.88, y: width * 0.22))
-    leaf.addQuadCurve(to: CGPoint(x: length * 0.72, y: -width * 0.72), control: CGPoint(x: length * 0.88, y: -width * 0.22))
-    leaf.addQuadCurve(to: CGPoint(x: length * 0.38, y: -width * 0.92), control: CGPoint(x: length * 0.56, y: -width * 0.36))
-    leaf.addQuadCurve(to: .zero, control: CGPoint(x: length * 0.16, y: -width * 0.25))
-    leaf.closeSubpath()
-
-    cg.saveGState()
-    cg.setShadow(
-        offset: CGSize(width: 0, height: -1.4),
-        blur: 2.6,
-        color: CGColor(colorSpace: colorSpace, components: [0.02, 0.16, 0.22, 0.34])!
-    )
-    cg.addPath(leaf)
-    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.10, 0.55, 0.28, 1.0])!)
-    cg.fillPath()
-    cg.restoreGState()
-
-    cg.saveGState()
-    cg.addPath(leaf)
-    cg.clip()
-    let leafColors = [
-        CGColor(colorSpace: colorSpace, components: [0.22, 0.76, 0.42, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.08, 0.54, 0.27, 1.0])!,
-        CGColor(colorSpace: colorSpace, components: [0.04, 0.38, 0.18, 1.0])!,
-    ] as CFArray
-    if let g = CGGradient(colorsSpace: colorSpace, colors: leafColors, locations: [0.0, 0.55, 1.0]) {
-        cg.drawLinearGradient(
-            g,
-            start: CGPoint(x: length * 0.4, y: width),
-            end: CGPoint(x: length * 0.6, y: -width),
-            options: []
-        )
-    }
-    // Delicate center vein highlight
-    cg.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.76, 0.98, 0.84, 0.48])!)
-    cg.setLineWidth(0.75)
-    cg.setLineCap(.round)
-    cg.move(to: CGPoint(x: length * 0.10, y: 0))
-    cg.addLine(to: CGPoint(x: length * 0.86, y: 0))
-    cg.strokePath()
-    cg.restoreGState()
-
-    cg.restoreGState()
-}
-
-func drawHollyAccent(in cg: CGContext, anchor: CGPoint) {
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    // Two emerald holly leaves gracefully fanning along the top-right curve
-    drawHollyLeaf(in: cg, origin: anchor, angle: 2.74, length: 16.5, width: 5.4)  // upper-left sweep
-    drawHollyLeaf(in: cg, origin: anchor, angle: -0.78, length: 15.5, width: 5.0) // lower-right sweep
-
-    // Three glossy ruby berries clustered at the leaf junction
-    let berries: [(CGFloat, CGFloat, CGFloat)] = [
-        (anchor.x - 2.6, anchor.y - 1.2, 2.75),
-        (anchor.x + 2.4, anchor.y - 1.7, 2.65),
-        (anchor.x - 0.1, anchor.y + 1.9, 2.85),
-    ]
-    for (bx, by, br) in berries {
-        let rect = CGRect(x: bx - br, y: by - br, width: br * 2, height: br * 2)
-        cg.saveGState()
-        cg.setShadow(
-            offset: CGSize(width: 0, height: -1.0),
-            blur: 2.0,
-            color: CGColor(colorSpace: colorSpace, components: [0.22, 0.02, 0.05, 0.42])!
-        )
-        cg.setFillColor(CGColor(colorSpace: colorSpace, components: [0.88, 0.12, 0.20, 1.0])!)
-        cg.fillEllipse(in: rect)
-        cg.restoreGState()
-
-        cg.saveGState()
-        cg.addEllipse(in: rect)
-        cg.clip()
-        let bColors = [
-            CGColor(colorSpace: colorSpace, components: [1.0, 0.34, 0.38, 1.0])!,
-            CGColor(colorSpace: colorSpace, components: [0.86, 0.10, 0.18, 1.0])!,
-            CGColor(colorSpace: colorSpace, components: [0.58, 0.03, 0.09, 1.0])!,
-        ] as CFArray
-        if let g = CGGradient(colorsSpace: colorSpace, colors: bColors, locations: [0.0, 0.55, 1.0]) {
-            cg.drawRadialGradient(
-                g,
-                startCenter: CGPoint(x: bx - br * 0.32, y: by + br * 0.35),
-                startRadius: 0.2,
-                endCenter: CGPoint(x: bx, y: by),
-                endRadius: br * 1.15,
-                options: [.drawsAfterEndLocation]
-            )
-        }
-        cg.restoreGState()
-
-        // Crisp specular pearl highlight dot
-        cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 0.94, 0.94, 0.88])!)
-        cg.fillEllipse(in: CGRect(x: bx - br * 0.48, y: by + br * 0.12, width: br * 0.58, height: br * 0.58))
-    }
+    // Crisp pearl highlight on core
+    cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 0.96, 0.92])!)
+    cg.fillEllipse(in: CGRect(x: center.x - 1.7, y: center.y + 0.5, width: 1.9, height: 1.9))
 }
 
 // MARK: - Main Button Renderer
@@ -486,8 +329,8 @@ func renderButton(spec: ButtonSpec, badgeText: String, outURL: URL) throws {
     // Clear transparent canvas
     cg.clear(CGRect(x: 0, y: 0, width: ptW, height: ptH))
 
-    // Shift button slightly lower by 2pt in holiday mode to give generous 14pt top headroom for the Santa hat & snow caps
-    let btnRect = CGRect(x: 12, y: christmasTheme ? 10 : 12, width: 356, height: 52)
+    // Shift button slightly lower by 2pt in holiday mode to give generous 14pt top headroom for the 2027 pin & firework
+    let btnRect = CGRect(x: 12, y: newYearTheme ? 10 : 12, width: 356, height: 52)
     let cornerRadius: CGFloat = 17
     let btnPath = CGPath(roundedRect: btnRect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
     let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -495,8 +338,8 @@ func renderButton(spec: ButtonSpec, badgeText: String, outURL: URL) throws {
     // 1. Soft blue ambient drop shadow
     cg.saveGState()
     cg.setShadow(
-        offset: CGSize(width: 0, height: christmasTheme ? -3.8 : -4.5),
-        blur: christmasTheme ? 9.0 : 10.5,
+        offset: CGSize(width: 0, height: newYearTheme ? -3.8 : -4.5),
+        blur: newYearTheme ? 9.0 : 10.5,
         color: CGColor(colorSpace: colorSpace, components: [0.0, 0.46, 1.0, 0.34])!
     )
     cg.addPath(btnPath)
@@ -509,7 +352,7 @@ func renderButton(spec: ButtonSpec, badgeText: String, outURL: URL) throws {
     cg.addPath(btnPath)
     cg.clip()
     let bgColors = [
-        CGColor(colorSpace: colorSpace, components: [0.44, 0.77, 1.00, 1.0])!, // top bright winter sky
+        CGColor(colorSpace: colorSpace, components: [0.44, 0.77, 1.00, 1.0])!, // top bright sky
         CGColor(colorSpace: colorSpace, components: [0.16, 0.63, 1.00, 1.0])!, // upper-mid
         CGColor(colorSpace: colorSpace, components: [0.06, 0.55, 1.00, 1.0])!, // center
         CGColor(colorSpace: colorSpace, components: [0.02, 0.48, 0.98, 1.0])!, // bottom rich sapphire
@@ -544,28 +387,28 @@ func renderButton(spec: ButtonSpec, badgeText: String, outURL: URL) throws {
     }
     cg.restoreGState()
 
-    // Holiday inside-glass winter snowflakes & warm gold/frost micro-sparkles (near edges, clear of text!)
-    if christmasTheme {
-        drawSnowflake(in: cg, center: CGPoint(x: btnRect.minX + 13.5, y: btnRect.minY + 11.5), radius: 5.8, alpha: 0.21, lineWidth: 0.85)
-        drawSnowflake(in: cg, center: CGPoint(x: btnRect.maxX - 13.5, y: btnRect.minY + 11.5), radius: 6.0, alpha: 0.20, lineWidth: 0.85)
-        drawSnowflake(in: cg, center: CGPoint(x: btnRect.minX + 46, y: btnRect.maxY - 9), radius: 4.4, alpha: 0.19, lineWidth: 0.72)
-        drawSnowflake(in: cg, center: CGPoint(x: btnRect.maxX - 48, y: btnRect.maxY - 9.5), radius: 4.6, alpha: 0.19, lineWidth: 0.72)
+    // 2027 New Year inside-glass translucent firework blooms & warm champagne micro-sparkles (near edges, clear of text!)
+    if newYearTheme {
+        drawGlassFirework(in: cg, center: CGPoint(x: btnRect.minX + 13.5, y: btnRect.minY + 11.5), radius: 5.8, alpha: 0.22)
+        drawGlassFirework(in: cg, center: CGPoint(x: btnRect.maxX - 13.5, y: btnRect.minY + 11.5), radius: 6.0, alpha: 0.22)
+        drawGlassFirework(in: cg, center: CGPoint(x: btnRect.minX + 54, y: btnRect.maxY - 8.5), radius: 4.3, alpha: 0.18)
+        drawGlassFirework(in: cg, center: CGPoint(x: btnRect.maxX - 50, y: btnRect.maxY - 9.0), radius: 4.5, alpha: 0.18)
 
-        // Subtle warm-gold & snow-white 4-point holiday glints
-        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.minX + 34, y: btnRect.minY + 10), radius: 3.2, color: [1.0, 0.95, 0.72, 0.62])
-        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.maxX - 36, y: btnRect.minY + 11), radius: 3.0, color: [1.0, 0.95, 0.72, 0.58])
-        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.midX + 6, y: btnRect.maxY - 7.5), radius: 2.8, color: [1.0, 1.0, 1.0, 0.55])
+        // Subtle warm-gold & champagne 4-point New Year glints
+        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.minX + 35, y: btnRect.minY + 10.5), radius: 3.3, color: [1.0, 0.94, 0.66, 0.66])
+        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.maxX - 36, y: btnRect.minY + 11.0), radius: 3.1, color: [1.0, 0.94, 0.66, 0.62])
+        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.midX + 6, y: btnRect.maxY - 7.5), radius: 2.8, color: [1.0, 0.97, 0.80, 0.58])
 
-        // Gentle falling snow bokeh dots
-        let snowDots: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (btnRect.minX + 24, btnRect.maxY - 17, 1.4, 0.34),
-            (btnRect.minX + 82, btnRect.minY + 8, 1.2, 0.24),
-            (btnRect.midX - 14, btnRect.minY + 7, 1.3, 0.22),
-            (btnRect.maxX - 66, btnRect.minY + 8, 1.2, 0.26),
-            (btnRect.maxX - 12, btnRect.midY + 6, 1.5, 0.32),
+        // Gentle champagne & warm-gold bokeh sparks
+        let sparkDots: [(CGFloat, CGFloat, CGFloat, [CGFloat])] = [
+            (btnRect.minX + 24, btnRect.maxY - 17, 1.4, [1.0, 0.95, 0.72, 0.40]),
+            (btnRect.minX + 86, btnRect.minY + 7.5, 1.25, [1.0, 0.96, 0.78, 0.30]),
+            (btnRect.midX - 14, btnRect.minY + 7.0, 1.3, [1.0, 0.92, 0.70, 0.28]),
+            (btnRect.maxX - 66, btnRect.minY + 8.0, 1.25, [1.0, 0.96, 0.78, 0.32]),
+            (btnRect.maxX - 12, btnRect.midY + 6.0, 1.5, [1.0, 0.95, 0.72, 0.38]),
         ]
-        for (dx, dy, dr, da) in snowDots {
-            cg.setFillColor(CGColor(colorSpace: colorSpace, components: [1.0, 1.0, 1.0, da])!)
+        for (dx, dy, dr, col) in sparkDots {
+            cg.setFillColor(CGColor(colorSpace: colorSpace, components: col)!)
             cg.fillEllipse(in: CGRect(x: dx - dr, y: dy - dr, width: dr * 2, height: dr * 2))
         }
     }
@@ -672,21 +515,23 @@ func renderButton(spec: ButtonSpec, badgeText: String, outURL: URL) throws {
     let badgeTextY = badgeRect.midY - badgeTextSize.height / 2.0 + 0.5
     badgeStr.draw(at: NSPoint(x: badgeTextX, y: badgeTextY))
 
-    // 8. Christmas holiday exterior ornaments resting on top rim (zero overlap with text/badge!)
-    if christmasTheme {
-        // Two gentle frosty snow pillows resting on the top rim
-        drawSnowCap(in: cg, xStart: 78, xEnd: 158, topY: btnRect.maxY - 0.5, height: 4.2, dipMid: 2.3)
-        drawSnowCap(in: cg, xStart: 238, xEnd: 312, topY: btnRect.maxY - 0.5, height: 3.9, dipMid: 2.1)
+    // 8. 2027 New Year exterior ornaments resting cleanly on corners & top rim (zero overlap with text/badge!)
+    if newYearTheme {
+        // Glossy ruby-crimson & champagne-gold "2027" enamel badge perched on top-left corner
+        drawNewYearBadge2027(in: cg, center: CGPoint(x: btnRect.minX + 18.0, y: btnRect.maxY + 0.0))
 
-        // Jaunty Santa hat perched on top-left corner
-        drawSantaHat(in: cg, cornerX: btnRect.minX + 1.5, cornerTopY: btnRect.maxY - 0.5)
+        // Radiant golden-crimson firework burst on top-right corner
+        drawFireworkAccent(in: cg, center: CGPoint(x: btnRect.maxX - 7.5, y: btnRect.maxY - 1.4))
 
-        // Emerald holly leaves + three glossy ruby berries on top-right corner
-        drawHollyAccent(in: cg, anchor: CGPoint(x: btnRect.maxX - 9.0, y: btnRect.maxY - 2.0))
+        // Delicate celebratory golden sparkles & tiny confetti petals along top rim
+        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.minX + 51.0, y: btnRect.maxY + 7.2), radius: 3.7, color: [0.96, 0.74, 0.16, 0.94])
+        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.minX + 148.0, y: btnRect.maxY + 6.4), radius: 2.7, color: [0.96, 0.74, 0.16, 0.80])
+        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.maxX - 38.0, y: btnRect.maxY + 7.6), radius: 3.4, color: [0.96, 0.74, 0.16, 0.92])
 
-        // Tiny crisp golden star twinkle floating gently beside the holly & Santa hat
-        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.minX + 49, y: btnRect.maxY + 7.2), radius: 3.5, color: [0.98, 0.78, 0.24, 0.92])
-        drawSparkleStar(in: cg, center: CGPoint(x: btnRect.maxX - 38, y: btnRect.maxY + 7.6), radius: 3.1, color: [0.98, 0.78, 0.24, 0.88])
+        drawConfettiPetal(in: cg, center: CGPoint(x: btnRect.minX + 66.0, y: btnRect.maxY + 5.0), width: 4.8, height: 2.0, angle: -0.48, color: [0.92, 0.18, 0.30, 0.86])
+        drawConfettiPetal(in: cg, center: CGPoint(x: btnRect.midX - 18.0, y: btnRect.maxY + 5.8), width: 4.2, height: 1.9, angle: 0.42, color: [0.96, 0.74, 0.16, 0.82])
+        drawConfettiPetal(in: cg, center: CGPoint(x: btnRect.midX + 46.0, y: btnRect.maxY + 5.4), width: 4.4, height: 1.9, angle: -0.35, color: [0.92, 0.18, 0.30, 0.80])
+        drawConfettiPetal(in: cg, center: CGPoint(x: btnRect.maxX - 54.0, y: btnRect.maxY + 4.8), width: 4.8, height: 2.0, angle: 0.52, color: [0.96, 0.74, 0.16, 0.88])
     }
 
     NSGraphicsContext.restoreGraphicsState()
@@ -701,5 +546,5 @@ let assetsDir = rootURL.appendingPathComponent("assets")
 for spec in specs {
     let outURL = assetsDir.appendingPathComponent(spec.filename)
     try renderButton(spec: spec, badgeText: badgeText, outURL: outURL)
-    print("Generated: \(outURL.path) (\(badgeText)\(christmasTheme ? " · Christmas" : ""))")
+    print("Generated: \(outURL.path) (\(badgeText)\(newYearTheme ? " · New Year 2027" : ""))")
 }

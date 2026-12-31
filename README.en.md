@@ -38,8 +38,8 @@ Diagnose &amp; unlock **Apple Intelligence** · **ChatGPT Extension** · **Any A
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-christmas-en.svg#dark" />
-    <img src="assets/holiday-christmas-en.svg" alt="Merry Christmas 2026 · Warm Holiday Wishes from Yushu Studio" width="520" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-newyear-2027-en.svg#dark" />
+    <img src="assets/holiday-newyear-2027-en.svg" alt="Happy New Year 2027 · Warm Wishes from Yushu Studio" width="520" />
   </picture>
 </p>
 

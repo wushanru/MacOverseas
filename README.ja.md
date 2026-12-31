@@ -37,7 +37,7 @@
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-newyear-2027-ja.svg#dark" />
-    <img src="assets/holiday-newyear-2027-ja.svg" alt="謹賀新年 · Happy New Year 2027 · 素敵な一年になりますように" width="520" />
+    <img src="assets/holiday-newyear-2027-ja.svg" alt="2027 謹賀新年 · Happy New Year · 素敵な一年になりますように" width="520" />
   </picture>
 </p>
 

@@ -37,7 +37,7 @@
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/holiday-newyear-2027.svg#dark" />
-    <img src="assets/holiday-newyear-2027.svg" alt="新年快乐 · Happy New Year 2027 · 祝你和你的 Mac 万事顺意" width="520" />
+    <img src="assets/holiday-newyear-2027.svg" alt="2027 新年快乐 · Happy New Year · 祝你和你的 Mac 万事顺意" width="520" />
   </picture>
 </p>
 
